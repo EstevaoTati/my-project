@@ -78,4 +78,19 @@ mandatory documents (off) are settings.
 Local replica 153/153, of which 47 for this layer
 (`supabase/tests/admin_agent_tests.sql`). The paste-ready file was run twice
 on a database built without the migration. Production: applied only on the
-founder's approval; not applied at the time of writing.
+founder's approval.
+
+## Activation (2026-11-15)
+
+The founder pasted both `supabase/apply/` files in the SQL editor; the
+installation was verified read-only (tables, closed functions, three
+suspension guards, RLS, `supervised`). First run: no listing waiting, 16
+accounts checked, no proposal. Seven accounts created before
+`consent_records` existed have no recorded consent to the terms; three
+prestataire accounts have no published listing.
+
+The run is scheduled every 6 hours **inside the project's Claude Code
+session**: a scheduled task that starts a fresh session cannot be given the
+Supabase connector from here (the first attempt was created without it and
+removed). A routine created by the founder from claude.ai, with the connector
+attached, would not depend on this session.

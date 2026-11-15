@@ -73,8 +73,15 @@ d'identité — seulement leur présence.
   « rejette la 12 ».
 - **Décider vous-même** : « approuve l'annonce de … », « suspends le compte
   de … parce que … », « réactive le compte de … ».
-- **Planifié** : une tâche planifiée le lance plusieurs fois par jour et vous
-  envoie son rapport (à activer après la mise en production).
+- **Planifié** : depuis le 15 novembre 2026, la tâche planifiée « 242Konnect —
+  agent administrateur (passage) » le lance toutes les 6 heures. Elle
+  s'exécute dans la session Claude Code du projet, parce qu'une tâche
+  planifiée créée par l'agent dans une session neuve n'a pas le connecteur
+  Supabase. Pour l'arrêter : désactivez-la dans la liste de vos tâches
+  planifiées sur claude.ai, ou coupez l'agent en base (réglage
+  `agent_enabled`, ci-dessous). Pour une tâche indépendante de cette session,
+  créez-la vous-même depuis claude.ai avec le connecteur Supabase et le texte
+  de `.claude/agents/konnect-admin.md`.
 
 ## Les réglages (Supabase → SQL Editor)
 
@@ -101,11 +108,15 @@ select at, actor, subject_type, decision, reason, applied, resolution
 
 ## Mise en production
 
-1. Coller `supabase/apply/2026-11-11_contact_requests.sql` dans l'éditeur SQL
-   (si ce n'est pas déjà fait), puis `supabase/apply/2026-11-15_admin_agent.sql`.
-   Chacun se termine par une ligne de contrôle.
-2. Lancer `/konnect-admin` une première fois et lire le rapport.
-3. Activer la tâche planifiée.
+Fait le 15 novembre 2026 : les deux fichiers `supabase/apply/` ont été collés
+par le fondateur dans l'éditeur SQL, l'installation a été vérifiée, le premier
+passage a contrôlé les 16 comptes existants (aucune annonce en attente, aucune
+proposition), et la tâche planifiée est active.
+
+Pour réinstaller sur une autre base : coller
+`supabase/apply/2026-11-11_contact_requests.sql` puis
+`supabase/apply/2026-11-15_admin_agent.sql`, lancer `/konnect-admin`, puis
+créer la tâche planifiée.
 
 Les annonces que vous avez déjà approuvées sont conservées telles quelles :
 l'agent part des nouvelles inscriptions et des modifications.
