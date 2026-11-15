@@ -112,6 +112,7 @@ const MESSAGES: [RegExp, string][] = [
   [/payment not verified/, T("Le paiement de cette demande n'est pas encore confirmé par l'opérateur.")],
   [/open request needs a city/, T('Indiquez votre ville pour que les prestataires de votre zone reçoivent la demande.')],
   [/open request needs a trade/, T('Choisissez le métier recherché.')],
+  [/account is suspended/, T('Ce compte est suspendu par 242Konnect. Écrivez à l’assistance pour en savoir plus.')],
   [/not signed in|JWT|jwt/, T('Votre session a expiré. Reconnectez-vous.')],
 ];
 

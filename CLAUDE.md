@@ -104,6 +104,13 @@ publish the other's files.
   approved prestataires are shown (no sample catalogue); writing to a
   prestataire is a free contact request (`contact_provider`), separate from
   paid booking. Approving prestataires: `docs/242konnect-approbation-prestataires.md`.
+- **Administrator agent** (decision 2026-11-15) — `.claude/agents/konnect-admin.md`,
+  run with `/konnect-admin` or on a schedule; guide
+  `docs/242konnect-agent-administrateur.md`. It acts only through the
+  `admin_*` database functions, never raw SQL on tables. Hard criteria and
+  its authority (`admin_settings.agent_mode`, default `supervised`) live in
+  the database; refusals and suspensions are the founder's to confirm unless
+  the mode is `auto`. It is never given an account on the platform.
 - Every string on screen goes through `t()` / `tr()` with an entry in
   `src/locales/en.ts`. `node tools/i18n-check.js --strict` and
   `APP_DIST=… node tools/verify-english.js` (English crawl, US accounts) must

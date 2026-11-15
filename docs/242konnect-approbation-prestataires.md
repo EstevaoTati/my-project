@@ -5,6 +5,10 @@ profil, mais **aucun client ne le voit** et personne ne peut le contacter.
 Il apparaît dans sa catégorie, dans son pays, dès que son statut passe à
 `approved`.
 
+> Depuis le 15 novembre 2026, l'agent administrateur fait ce travail
+> (`docs/242konnect-agent-administrateur.md`). Cette page reste la procédure
+> manuelle, utile si l'agent est arrêté.
+
 ## Avant d'approuver
 
 Vérifier, dans Supabase → Table Editor → `provider_listings` :

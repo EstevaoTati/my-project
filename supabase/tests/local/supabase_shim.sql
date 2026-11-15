@@ -25,6 +25,8 @@ create table auth.users (
   id uuid primary key default gen_random_uuid(),
   email text,
   created_at timestamptz not null default now(),
+  -- Sign-up cannot finish without the mailed code, so accounts are confirmed.
+  email_confirmed_at timestamptz default now(),
   raw_app_meta_data jsonb default '{}'::jsonb
 );
 create function auth.jwt() returns jsonb language sql stable as $$
