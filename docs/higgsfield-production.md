@@ -1,8 +1,8 @@
 # Higgsfield production — The House of Knowledge
 
 Art direction: **warm classic library**, chosen by the founder on 2026-10-31
-(see `docs/decisions/2026-10-31-les-elites-warm-classic-direction.md` in the
-parent repo). Generated on the founder's Higgsfield account (Basic plan).
+(see `docs/decisions/2026-10-31-les-elites-warm-classic-direction.md`).
+Generated on the founder's Higgsfield account (Basic plan).
 
 ## Pipeline
 

@@ -32,7 +32,7 @@ Netlify functions, Supabase for submissions, two AI agents on manuscripts. **No 
 node scripts/build-pages.mjs          # after editing data/catalog.js
 node scripts/build-pages.mjs --check  # fails if generated pages are stale
 bash scripts/prepare-media.sh         # fetch + encode the 5 scene clips → media/
-bash scripts/package-netlify.sh       # → ../les-elites-netlify.zip for Netlify Drop
+bash scripts/package-netlify.sh       # → dist/les-elites-netlify.zip for Netlify Drop
 node scripts/agents-test.mjs          # AI agents pipeline (no key, no network)
 node scripts/smoke-test.mjs           # browser test (SHOTS=dir for screenshots,
                                       #   MEDIA_DIR=dir to test with real clips)
@@ -57,8 +57,7 @@ python3 -m http.server 8080           # local preview (forms answer 501 locally)
 
 ## Deploy (own Netlify site)
 
-1. New Netlify site from this repo, **base directory `clients/les-elites`**
-   (or move this folder to its own repo — it is self-contained).
+1. New Netlify site from this repo (no base directory: the repo root is the site).
 2. Supabase: run `supabase/migrations/0001_init.sql`, then `0002_ai_agents.sql`. Enable MFA on every team
    account (Studio is the admin for v1 — see below).
 3. Netlify env vars: `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `IP_SALT` (random).
@@ -100,7 +99,7 @@ Everything AI-produced is a **draft for the editorial team**, said in the e-mail
 
 No Gmail password is used anywhere: sending goes through Resend's API.
 Genspark is not wired: it publishes no official API documentation we could
-verify (see `docs/decisions/2026-11-28-les-elites-ai-agents.md` in the parent repo).
+verify (see `docs/decisions/2026-11-28-les-elites-ai-agents.md`).
 
 ## Administration (v1)
 
@@ -109,8 +108,7 @@ received → in_review → more_info → decision_sent; every change is logged t
 `submission_events` by trigger), `contact_messages`, the private `manuscripts`
 bucket. Catalogue edits: `data/catalog.js` + `build-pages.mjs` (a pull request
 is the approval step and the history). A custom admin UI is deliberately
-deferred — see `docs/decisions/2026-10-31-les-elites-architecture.md` in the
-parent repo.
+deferred — see `docs/decisions/2026-10-31-les-elites-architecture.md`.
 
 ## Open items the house must supply
 

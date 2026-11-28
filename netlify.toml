@@ -1,5 +1,5 @@
 # LES ÉLITES PUBLISHING HOUSE — own Netlify site.
-# Base directory = clients/les-elites (or the repo root once moved to its own repo).
+# Repository root = site root (no base directory).
 [build]
   publish = "."
   command = ""
@@ -43,6 +43,21 @@
   force = true
 [[redirects]]
   from = "/node_modules/*"
+  to = "/404"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/dist/*"
+  to = "/404"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/.github/*"
+  to = "/404"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/CLAUDE.md"
   to = "/404"
   status = 404
   force = true
