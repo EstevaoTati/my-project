@@ -1,3 +1,4 @@
+# run: 20261128T2342
 # Les Élites — read-only check of what the live domain serves vs the repo.
 # Runs on GitHub's runners (the domain is not reachable from the sandbox).
 name: les-elites-live-check
