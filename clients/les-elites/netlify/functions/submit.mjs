@@ -218,11 +218,36 @@ async function manuscriptDone(body) {
   await supa("/rest/v1/submission_events", { method: "POST", prefer: "return=minimal", body: { submission_id: row.id, status: "received", actor: "system" } });
   const agents = await startAgents(row, ref);
   await notifyManuscript(row, ref, agents);
+  await notifyMake(row, ref);
   return json(200, { ok: true, ref, status: "received", agents });
 }
 
 // Start the two AI agents for a consenting author. Never fails the
 // submission itself: the manuscript is already safely received.
+// Optional: hand every received manuscript to a Make (make.com) scenario.
+// Off unless MAKE_WEBHOOK_URL is set. The file travels as a 7-day signed URL,
+// never publicly; MAKE_WEBHOOK_SECRET (if set) is sent so the scenario can
+// reject anything that did not come from this site.
+async function notifyMake(row, ref) {
+  const hook = env("MAKE_WEBHOOK_URL");
+  if (!/^https:\/\/hook\.[a-z0-9.-]+\.make\.com\//.test(hook)) return false;
+  try {
+    const file_url = await signedUrl(BUCKET, row.file_path, 7 * 24 * 3600);
+    const r = await fetch(hook, {
+      method: "POST",
+      headers: { "content-type": "application/json", ...(env("MAKE_WEBHOOK_SECRET") ? { "x-les-elites-secret": env("MAKE_WEBHOOK_SECRET") } : {}) },
+      body: JSON.stringify({
+        ref, title: row.title, author: row.name, email: row.email, country: row.country || "",
+        genre: row.genre || "", language: row.language || "", length: row.length || "", summary: row.summary || "",
+        file_name: row.file_name || row.file_path.split("/").pop(), file_size: row.file_size || 0, file_url,
+        ai_consent: !!row.ai_consent, received_at: new Date().toISOString(),
+      }),
+    });
+    if (!r.ok) console.error("make webhook", r.status);
+    return r.ok;
+  } catch (e) { console.error("make webhook failed", e.message); return false; }
+}
+
 async function startAgents(row, ref) {
   if (!row.ai_consent) return "not_requested";
   if (process.env.AGENTS_ENABLED === "false" || !process.env.AGENTS_SECRET) return "disabled";

@@ -104,6 +104,14 @@ Object.assign(process.env, {
   AGENTS_BUDGET_MS: "1", // force the worker to hand over after its first chunks: tests continuation
   AGENTS_NOTIFY_TO: "leselitespublishinghouse@gmail.com", NOTIFY_FROM: "LES ÉLITES <onboarding@resend.dev>", IP_SALT: "s",
 });
+// Make (make.com) webhook: intercept the real hostname, record the payload.
+const makeCalls = [];
+const realFetch = globalThis.fetch;
+globalThis.fetch = (url, opts) => String(url).startsWith("https://hook.eu2.make.com/")
+  ? (makeCalls.push({ headers: opts.headers, body: JSON.parse(opts.body) }), Promise.resolve(new Response("Accepted")))
+  : realFetch(url, opts);
+process.env.MAKE_WEBHOOK_URL = "https://hook.eu2.make.com/abc123";
+process.env.MAKE_WEBHOOK_SECRET = "make-secret-test";
 const fn = (f) => import(join(ROOT, "netlify/functions", f)).then((m) => m.default);
 const submit = await fn("submit.mjs");
 handlers.background = await fn("ai-agents-background.mjs");
@@ -133,6 +141,13 @@ ok(calls.received.length === 1 && rec.to?.[0] === "leselitespublishinghouse@gmai
 ok(rec.reply_to === "auteur@example.com", "Reply goes to the author");
 ok(rec.attachments?.[0]?.filename === "livre.docx" && Buffer.from(rec.attachments[0].content, "base64").equals(docx), "the manuscript file itself is attached");
 ok(/Le Livre Témoin/.test(rec.subject) && /lien privé, 7 jours/.test(rec.text) && /Agents IA : lancés/.test(rec.text), "subject names the book; private link; agents status");
+
+console.log("Make hand-off (optional)");
+const mk = makeCalls[0]?.body || {};
+ok(makeCalls.length === 1 && makeCalls[0].headers["x-les-elites-secret"] === "make-secret-test", "Make webhook called once, with the shared secret");
+ok(mk.ref === r1.ref && mk.title === "Le Livre Témoin" && mk.email === "auteur@example.com" && mk.file_name === "livre.docx", "payload carries ref, book, author, file name");
+const viaLink = await realFetch(mk.file_url.startsWith("http") ? mk.file_url : BASE + "/storage/v1" + mk.file_url);
+ok(viaLink.ok && Buffer.from(await viaLink.arrayBuffer()).equals(docx), "file_url downloads the manuscript (signed, private)");
 
 console.log("design agent (Manus)");
 ok(await until(() => calls.manus.some((c) => c.path === "/v2/task.create")), "Manus task created");
