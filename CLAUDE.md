@@ -13,8 +13,10 @@ esbuild) + Supabase (Postgres + private Storage). Netlify site = repo root.
 
 ## Standing rules (founder decisions)
 
-- **Art direction: warm classic library** (walnut, chandelier, Persian rugs,
-  neoclassical façade) — `docs/decisions/2026-10-31-les-elites-warm-classic-direction.md`.
+- **Art direction: contemporary (série A)** — dark stone, glass and bronze
+  headquarters, reflecting pool, bronze open-book sculpture, glass observatory
+  at sunrise. Founder decision 2026-11-28, replacing the warm classic library —
+  `docs/decisions/2026-11-28-les-elites-contemporary-direction.md`.
   The founder's reference images beat the written brief when they conflict;
   flag the conflict first.
 - **Immersive by default, every visit.** Classic / reduce-motion opt-outs last
