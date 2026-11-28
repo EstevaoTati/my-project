@@ -1,0 +1,33 @@
+# Les Élites — read-only check of what the live domain serves vs the repo.
+# Runs on GitHub's runners (the domain is not reachable from the sandbox).
+name: les-elites-live-check
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/les-elites-house-of-knowledge]
+    paths: [.github/workflows/les-elites-live-check.yml]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare live files with the repo
+        run: |
+          U=https://leselitespublishinghouse.com
+          echo "== index.html headers"; curl -sSI "$U/" | grep -iE "^(HTTP|server|x-nf|cache-control|age|last-modified|etag|content-type)" || true
+          curl -sS "$U/" -o live-index.html
+          echo "== live index: title, stylesheet versions, video refs"
+          grep -o '<title>[^<]*' live-index.html | head -1
+          grep -oE '(styles|theme|site)\.css\?v=[0-9]+' live-index.html | sort -u
+          grep -oE 'media/[a-z0-9-]+\.(mp4|jpg)[^"]*' live-index.html | sort -u | head -20
+          echo "== repo theme.css present in live page? $(grep -c theme.css live-index.html)"
+          for f in scene-01.mp4 scene-01-m.mp4 scene-02.mp4 scene-03.mp4 scene-04.mp4 scene-05.mp4 scene-01.jpg catalogue-loop.mp4; do
+            curl -sS -D h.txt "$U/media/$f" -o live.bin
+            code=$(head -1 h.txt | tr -d '\r'); cc=$(grep -i '^cache-control' h.txt | tr -d '\r'); age=$(grep -i '^age' h.txt | tr -d '\r')
+            live=$(sha256sum live.bin | cut -c1-12)
+            repo=$(sha256sum clients/les-elites/media/$f | cut -c1-12)
+            prevB=$(git show 642588a:clients/les-elites/media/$f 2>/dev/null | sha256sum | cut -c1-12)
+            verdict="OTHER"; [ "$live" = "$repo" ] && verdict="SERIE-A (repo)"; [ "$live" = "$prevB" ] && verdict="SERIE-B (old warm classic)"
+            echo "$f  $code  live=$live  -> $verdict  [$cc $age]"
+          done
