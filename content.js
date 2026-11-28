@@ -14,6 +14,12 @@
   const C = {
     fr: {
       'nav.home': 'Accueil', 'nav.authors': 'Auteurs',
+      'ai.title': 'Édition professionnelle assistée par IA',
+      'ai.desc': 'Deux agents travaillent dès la réception : un agent éditorial corrige votre manuscrit (orthographe, grammaire, ponctuation, typographie) en respectant votre voix et rédige un rapport ; un agent design conçoit une proposition de couverture. Leur travail est relu par notre équipe éditoriale avant tout retour.',
+      'ai.s1': 'Correction & rapport éditorial (Word)', 'ai.s2': 'Couverture : face, couverture complète, 4e de couverture', 'ai.s3': 'Transmis à l’équipe Les Élites dès la fin du traitement',
+      'ai.consent': 'Je souhaite ce traitement et j’accepte que mon manuscrit soit transmis, à cette seule fin, aux services d’IA Anthropic (Claude) et Manus. Sans cette case, seule notre équipe lira mon manuscrit.',
+      'ai.formats': 'Correction automatique pour les fichiers DOCX et PDF texte ; les autres formats sont traités par l’équipe.',
+      'm.okAgents': 'Manuscrit reçu (référence {ref}). Nos agents éditorial et design ont commencé ; l’équipe reçoit leur travail dès qu’ils ont terminé.',
       'nav.about': 'À Propos', 'nav.mission': 'Notre Mission', 'nav.services': 'Services', 'nav.books': 'Publications', 'nav.contact': 'Contact', 'nav.submit': 'Soumettre un Manuscrit',
       'hero.badge': 'Maison d’Édition d’Excellence',
       'hero.l1': 'Former.', 'hero.l2': 'Éveiller.', 'hero.l3': 'Transformer.',
@@ -61,6 +67,12 @@
     },
     en: {
       'nav.home': 'Home', 'nav.authors': 'Authors',
+      'ai.title': 'AI-assisted professional publishing',
+      'ai.desc': 'Two agents start on receipt: an editing agent copy-edits your manuscript (spelling, grammar, punctuation, typography) while keeping your voice, and writes a report; a design agent creates a cover proposal. Our editorial team reviews their work before anything comes back to you.',
+      'ai.s1': 'Copy-edit & editorial report (Word)', 'ai.s2': 'Cover: front, full wrap, back-cover copy', 'ai.s3': 'Sent to the Les Élites team as soon as they finish',
+      'ai.consent': 'I want this and agree that my manuscript is sent, for this sole purpose, to the AI services Anthropic (Claude) and Manus. Without this box, only our team reads my manuscript.',
+      'ai.formats': 'Automatic copy-editing for DOCX and text PDF files; other formats are handled by the team.',
+      'm.okAgents': 'Manuscript received (reference {ref}). Our editing and design agents have started; the team receives their work as soon as they finish.',
       'nav.about': 'About', 'nav.mission': 'Our Mission', 'nav.services': 'Services', 'nav.books': 'Publications', 'nav.contact': 'Contact', 'nav.submit': 'Submit a Manuscript',
       'hero.badge': 'House of Editorial Excellence',
       'hero.l1': 'Shape.', 'hero.l2': 'Enlighten.', 'hero.l3': 'Transform.',

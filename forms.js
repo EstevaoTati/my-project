@@ -15,6 +15,7 @@
     const o = {};
     new FormData(form).forEach((v, k) => { if (typeof v === 'string') o[k] = v; });
     o.consent = !!form.querySelector('[name=consent]:checked');
+    if (form.querySelector('[name=ai_consent]')) o.ai_consent = !!form.querySelector('[name=ai_consent]:checked');
     return o;
   }
   function mark(form, errs) {
@@ -114,7 +115,7 @@
         const done = await post({ kind: 'manuscript-done', ref: r.ref, claim: r.claim });
         if (!done.ok) return say(form, 'f.err', null, 'bad');
         form.reset();
-        say(form, 'm.ok', { ref: r.ref }, 'ok');
+        say(form, done.agents === 'started' ? 'm.okAgents' : 'm.ok', { ref: r.ref }, 'ok');
         try { localStorage.setItem('le.lastRef', r.ref); } catch (e2) {}
       } catch (err) {
         say(form, 'f.err', null, 'bad');

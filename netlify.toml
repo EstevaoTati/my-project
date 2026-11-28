@@ -7,6 +7,8 @@
 
 [functions]
   node_bundler = "esbuild"
+  # Parsers with data files / dynamic requires: ship them as real modules.
+  external_node_modules = ["unpdf", "mammoth", "docx"]
 
 # Internal files are never served.
 [[redirects]]
@@ -26,6 +28,21 @@
   force = true
 [[redirects]]
   from = "/netlify/*"
+  to = "/404"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/package.json"
+  to = "/404"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/package-lock.json"
+  to = "/404"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/node_modules/*"
   to = "/404"
   status = 404
   force = true

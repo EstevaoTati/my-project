@@ -1,7 +1,7 @@
 # LES ÉLITES PUBLISHING HOUSE — The House of Knowledge
 
 Cinematic, scroll-driven site for the publishing house. Static HTML/CSS/JS,
-one Netlify function, Supabase for submissions. **No build step on the host.**
+Netlify functions, Supabase for submissions, two AI agents on manuscripts. **No build step on the host.**
 
 ## What is here
 
@@ -17,6 +17,11 @@ one Netlify function, Supabase for submissions. **No build step on the host.**
 | `manuscrit.html`, `confidentialite.html` | Manuscript portal, privacy notice |
 | `netlify/functions/submit.mjs` | `/api/submit` — validation, rate limit, signed upload, notification |
 | `supabase/migrations/0001_init.sql` | Tables (RLS on, no policies), private bucket, status audit trigger |
+| `netlify/functions/_agents.mjs` | AI agents core: text extraction, Claude editing, Manus cover brief, Resend delivery |
+| `netlify/functions/ai-agents-background.mjs` | Worker (15 min): starts the Manus task, edits the manuscript chunk by chunk, hands over to a fresh run near the limit |
+| `netlify/functions/ai-agents-poll.mjs` | Scheduled every 10 min: collects Manus files, resumes stalled runs, sends the e-mail once both agents are final |
+| `supabase/migrations/0002_ai_agents.sql` | `ai_jobs` table, `ai_consent` column, private `ai-deliverables` bucket |
+| `scripts/agents-test.mjs` | End-to-end test of the agents: real functions, fake Supabase/Claude/Manus/Resend |
 | `scripts/prepare-media.sh` | Downloads the Higgsfield clips and encodes them as seamless boomerang loops |
 | `scripts/smoke-test.mjs` | Playwright test of the whole experience (run before every deploy) |
 | `docs/higgsfield-production.md` | Shot list, prompts, job ids, continuity rules |
@@ -28,6 +33,7 @@ node scripts/build-pages.mjs          # after editing data/catalog.js
 node scripts/build-pages.mjs --check  # fails if generated pages are stale
 bash scripts/prepare-media.sh         # fetch + encode the 5 scene clips → media/
 bash scripts/package-netlify.sh       # → ../les-elites-netlify.zip for Netlify Drop
+node scripts/agents-test.mjs          # AI agents pipeline (no key, no network)
 node scripts/smoke-test.mjs           # browser test (SHOTS=dir for screenshots,
                                       #   MEDIA_DIR=dir to test with real clips)
 python3 -m http.server 8080           # local preview (forms answer 501 locally)
@@ -53,7 +59,7 @@ python3 -m http.server 8080           # local preview (forms answer 501 locally)
 
 1. New Netlify site from this repo, **base directory `clients/les-elites`**
    (or move this folder to its own repo — it is self-contained).
-2. Supabase: run `supabase/migrations/0001_init.sql`. Enable MFA on every team
+2. Supabase: run `supabase/migrations/0001_init.sql`, then `0002_ai_agents.sql`. Enable MFA on every team
    account (Studio is the admin for v1 — see below).
 3. Netlify env vars: `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `IP_SALT` (random).
    Optional e-mail alerts: `RESEND_API_KEY`, `NOTIFY_TO`, `NOTIFY_FROM`.
@@ -61,6 +67,40 @@ python3 -m http.server 8080           # local preview (forms answer 501 locally)
    exact project host.
 5. `bash scripts/prepare-media.sh`, commit `media/`, deploy, run the smoke test
    against the preview.
+
+## AI agents on submitted manuscripts
+
+When an author ticks the (pre-checked, clearly worded) AI box and the upload
+completes, two agents start on their own, and **one e-mail** reaches
+`leselitespublishinghouse@gmail.com` when both are finished:
+
+| Agent | Engine | Delivers |
+|---|---|---|
+| Editing | Claude (`EDIT_MODEL`, default `claude-opus-5-5`), chunk by chunk, structured output | `manuscrit-corrige.docx` (full corrected text) + `rapport-editorial.docx` (assessment, recommendations, list of significant changes) |
+| Cover design | Manus API v2 (`task.create` with the manuscript + house logo attached) | front cover PNG, full wrap PDF with spine, back-cover text, variants — whatever Manus returns, copied to private storage |
+
+Files ≤ 25 MB total are attached; every file is also linked (signed URL, 7
+days). Editing reads DOCX and PDF; other formats are skipped and the e-mail
+says why. A refused or shortened chunk keeps the original text and is flagged.
+Everything AI-produced is a **draft for the editorial team**, said in the e-mail.
+
+**Netlify env vars** (Git-connected site only: Netlify Drop has no functions):
+
+| Variable | Required | Notes |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | yes (editing) | console.anthropic.com |
+| `MANUS_API_KEY` | yes (cover) | Manus → API integration. **Regenerate the key pasted in chat** |
+| `RESEND_API_KEY` | yes (e-mail) | resend.com — create the account **with leselitespublishinghouse@gmail.com**, so the test sender `onboarding@resend.dev` may write to it; verify a domain later and set `NOTIFY_FROM` |
+| `AGENTS_SECRET` | yes | random, ≥ 24 chars (`openssl rand -hex 32`); authenticates function → worker calls |
+| `AGENTS_NOTIFY_TO` | no | default `leselitespublishinghouse@gmail.com` |
+| `AGENTS_ENABLED` | no | `false` = kill switch |
+| `AGENTS_DAILY_MAX` | no | default 10 manuscripts/day sent to AI (cost cap); beyond, the house is told |
+| `AGENTS_MAX_WORDS` | no | default 250 000 |
+| `EDIT_MODEL`, `MANUS_PROFILE` | no | model / Manus agent profile overrides |
+
+No Gmail password is used anywhere: sending goes through Resend's API.
+Genspark is not wired: it publishes no official API documentation we could
+verify (see `docs/decisions/2026-11-28-les-elites-ai-agents.md` in the parent repo).
 
 ## Administration (v1)
 

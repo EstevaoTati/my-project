@@ -18,6 +18,7 @@
 // Degrades to 501 when Supabase is not configured — the form then tells the
 // visitor plainly that it is not switched on, instead of pretending.
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { kick as kickAgents } from "./_agents.mjs";
 
 const MAX_BODY = 32 * 1024;
 const MAX_FILE = 20 * 1024 * 1024;
@@ -158,6 +159,8 @@ async function manuscript(body, ip) {
     body: {
       ref, status: "pending_upload", ...out, file_path: path, file_name: String(f.name).slice(0, 200),
       file_size: f.size, file_type: FILE_TYPES[ext], claim_hash: sha(claim), ip_hash: ip,
+      // Explicit, separate consent to processing by the AI agents (Claude + Manus).
+      ai_consent: body.ai_consent === true,
     },
   });
   return json(200, { ok: true, ref, claim, upload: { url: sb() + "/storage/v1" + sign.url, type: FILE_TYPES[ext] } });
@@ -167,7 +170,7 @@ async function manuscriptDone(body) {
   const ref = typeof body.ref === "string" && /^MS-\d{6}-[0-9A-F]{6}$/.test(body.ref) ? body.ref : null;
   const claim = typeof body.claim === "string" ? body.claim : "";
   if (!ref || !claim) return json(400, { error: "invalid" });
-  const rows = await supa(`/rest/v1/manuscript_submissions?ref=eq.${ref}&select=id,status,claim_hash,file_path,name,email,title,language,country&limit=1`);
+  const rows = await supa(`/rest/v1/manuscript_submissions?ref=eq.${ref}&select=id,status,claim_hash,file_path,name,email,title,language,country,ai_consent&limit=1`);
   const row = rows[0];
   const a = Buffer.from(sha(claim)), b = Buffer.from(row ? row.claim_hash : "0".repeat(64));
   if (!row || a.length !== b.length || !timingSafeEqual(a, b)) return json(404, { error: "not_found" });
@@ -181,7 +184,28 @@ async function manuscriptDone(body) {
   await supa(`/rest/v1/manuscript_submissions?id=eq.${row.id}`, { method: "PATCH", prefer: "return=minimal", body: { status: "received", claim_hash: null, received_at: new Date().toISOString() } });
   await supa("/rest/v1/submission_events", { method: "POST", prefer: "return=minimal", body: { submission_id: row.id, status: "received", actor: "system" } });
   await notify(`[Les Élites] Manuscrit ${ref} — ${row.title}`, `${row.name} <${row.email}> (${row.country})\n${row.title} — ${row.language}\nFichier : ${BUCKET}/${row.file_path}`);
-  return json(200, { ok: true, ref, status: "received" });
+  const agents = await startAgents(row, ref);
+  return json(200, { ok: true, ref, status: "received", agents });
+}
+
+// Start the two AI agents for a consenting author. Never fails the
+// submission itself: the manuscript is already safely received.
+async function startAgents(row, ref) {
+  if (!row.ai_consent) return "not_requested";
+  if (process.env.AGENTS_ENABLED === "false" || !process.env.AGENTS_SECRET) return "disabled";
+  try {
+    // Cost guard: at most AGENTS_DAILY_MAX AI runs per 24 h.
+    const since = new Date(Date.now() - 24 * 3600e3).toISOString();
+    const max = Number(process.env.AGENTS_DAILY_MAX || 10);
+    const recent = await supa(`/rest/v1/ai_jobs?select=id&created_at=gte.${since}&limit=${max + 1}`);
+    if (recent.length >= max) { await notify(`[Les Élites] Agents IA : plafond quotidien atteint (${ref})`, `Le manuscrit ${ref} est reçu mais les agents IA n'ont pas été lancés (plafond ${max}/24 h).`); return "deferred"; }
+    const [job] = await supa("/rest/v1/ai_jobs", { method: "POST", prefer: "return=representation", body: { submission_id: row.id, ref } });
+    await kickAgents(job.id);
+    return "started";
+  } catch (e) {
+    console.error("agents start", ref, e.message);
+    return "error";
+  }
 }
 
 export default async (req) => {
