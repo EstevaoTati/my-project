@@ -42,5 +42,7 @@ jobs:
             head -c 300 resp.txt; echo
           done
           echo "== CSP connect-src"; curl -sSI "$U/manuscrit.html" | grep -io "connect-src[^;]*" || echo "(no CSP header)"
+          echo "== asset version live"; curl -sS "$U/manuscrit.html" | grep -oE "forms\.js\?v=[0-9]+" | head -1
+          echo "== direct-mail route deployed?"; curl -sS -o r2.txt -w "HTTP %{http_code}\n" -X POST "$U/api/submit" -H "origin: $U" -H "content-type: application/json" --data '{"kind":"manuscript-mail"}'; head -c 200 r2.txt; echo
           echo "== which forms.js is live"; curl -sS "$U/forms.js" | grep -o "manuscripts || C.email\|C.manuscripts" | head -1 || true
 
