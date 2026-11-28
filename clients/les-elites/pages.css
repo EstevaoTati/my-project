@@ -1,5 +1,5 @@
 /* Sub-pages (catalogue, book, author, manuscript, privacy). Builds on styles.css. */
-.sub-main { padding: calc(var(--nav-h) + 40px) 0 80px; min-height: 80vh; background: radial-gradient(ellipse 80% 40% at 50% 0, rgba(199,166,107,.12), transparent 70%); }
+.sub-main { padding: calc(var(--nav-h) + 40px) 0 80px; min-height: 80vh; background: radial-gradient(ellipse 80% 40% at 50% 0, rgba(77,141,255,.12), transparent 70%); }
 .page-sub .nav { background: rgba(16,17,20,.94); border-bottom: 1px solid var(--line); }
 .sub-hero { padding: 20px 0 34px; }
 .lead.left { margin-left: 0; }
@@ -7,7 +7,7 @@
 .status-track li { counter-increment: s; padding: 34px 8px 0 0; position: relative; font: 600 12px/1.35 var(--f-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ivory-2); border-top: 1px solid var(--line); }
 .status-track li::before { content: counter(s, upper-roman); position: absolute; top: 8px; left: 0; font: italic 500 18px/1 var(--f-display); color: var(--gold); text-transform: none; }
 .filters { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; margin: 0 0 12px; }
-.filters input, .filters select { min-height: 48px; padding: 0 14px; background: var(--graphite); color: var(--ivory); border: 1px solid rgba(199,166,107,.25); font: 400 16px/1 var(--f-ui); border-radius: 0; }
+.filters input, .filters select { min-height: 48px; padding: 0 14px; background: var(--graphite); color: var(--ivory); border: 1px solid rgba(77,141,255,.25); font: 400 16px/1 var(--f-ui); border-radius: 0; }
 .count { color: var(--muted); font-size: 13px; margin: 0 0 6px; }
 .cards a.card { color: var(--ivory); }
 .section-h { font: 500 clamp(28px, 3.4vw, 42px)/1.1 var(--f-display); margin: 70px 0 10px; padding-top: 30px; border-top: 1px solid var(--line); }

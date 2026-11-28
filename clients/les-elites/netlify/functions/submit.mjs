@@ -18,7 +18,7 @@
 // Degrades to 501 when Supabase is not configured — the form then tells the
 // visitor plainly that it is not switched on, instead of pretending.
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { kick as kickAgents } from "./_agents.mjs";
+import { kick as kickAgents, download, signedUrl } from "./_agents.mjs";
 
 const MAX_BODY = 32 * 1024;
 const MAX_FILE = 20 * 1024 * 1024;
@@ -38,7 +38,7 @@ const json = (status, body) =>
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
   });
 
-const env = (k) => process.env[k] || "";
+const env = (k, d = "") => process.env[k] || d;
 const configured = () => Boolean(env("SUPABASE_URL") && env("SUPABASE_SERVICE_KEY"));
 const sb = () => env("SUPABASE_URL").replace(/\/+$/, "");
 const sha = (s) => createHash("sha256").update(String(s)).digest("hex");
@@ -109,17 +109,49 @@ function makeRef(prefix) {
   return `${prefix}-${d}-${randomBytes(3).toString("hex").toUpperCase()}`;
 }
 
-async function notify(subject, text) {
-  // Optional e-mail to the team via Resend. Without a key the row is still
-  // stored and visible in Supabase; nothing is lost.
-  if (!env("RESEND_API_KEY") || !env("NOTIFY_TO") || !env("NOTIFY_FROM")) return;
+// The house mailbox (founder decision 2026-11-28). NOTIFY_TO overrides it.
+const HOUSE_MAIL = "leselitespublishinghouse@gmail.com";
+
+async function notify(subject, text, extra = {}) {
+  // E-mail to the house via Resend. Without a key the row is still stored and
+  // visible in Supabase; nothing is lost.
+  if (!env("RESEND_API_KEY")) return false;
   try {
-    await fetch("https://api.resend.com/emails", {
+    const r = await fetch(env("RESEND_API_BASE", "https://api.resend.com") + "/emails", {
       method: "POST",
       headers: { authorization: `Bearer ${env("RESEND_API_KEY")}`, "content-type": "application/json" },
-      body: JSON.stringify({ from: env("NOTIFY_FROM"), to: env("NOTIFY_TO").split(","), subject, text }),
+      body: JSON.stringify({
+        from: env("NOTIFY_FROM", "LES ÉLITES <onboarding@resend.dev>"),
+        to: env("NOTIFY_TO", HOUSE_MAIL).split(",").map((s) => s.trim()).filter(Boolean),
+        subject, text, ...extra,
+      }),
     });
-  } catch (e) { console.error("notify failed", e.message); }
+    if (!r.ok) console.error("notify", r.status, (await r.text()).slice(0, 300));
+    return r.ok;
+  } catch (e) { console.error("notify failed", e.message); return false; }
+}
+
+// Manuscript e-mail: the file itself when it fits (≤ 15 MB), always a 7-day
+// private download link, and Reply goes straight to the author.
+async function notifyManuscript(row, ref, agents) {
+  const name = row.file_name || row.file_path.split("/").pop();
+  let link = "", attachments;
+  try { link = await signedUrl(BUCKET, row.file_path, 7 * 24 * 3600); } catch (e) { console.error("sign", e.message); }
+  if ((row.file_size || 0) <= 15 * 1024 * 1024) {
+    try { attachments = [{ filename: name, content: (await download(BUCKET, row.file_path)).toString("base64") }]; }
+    catch (e) { console.error("attach", e.message); }
+  }
+  const ai = { started: "lancés — leur travail arrivera dans un second e-mail", not_requested: "non demandés par l'auteur", disabled: "désactivés", deferred: "reportés (plafond quotidien atteint)", error: "erreur au lancement — voir les journaux Netlify" }[agents] || agents;
+  const text = [
+    `Nouveau manuscrit reçu — réf. ${ref}`, "",
+    `Titre : ${row.title}`, `Auteur : ${row.name} <${row.email}>`, `Pays : ${row.country || "—"}`,
+    `Genre : ${row.genre || "—"} · Langue : ${row.language || "—"} · Longueur : ${row.length || "—"}`, "",
+    row.summary ? `Résumé :\n${row.summary}\n` : "",
+    `Fichier : ${name}${attachments ? " (en pièce jointe)" : ""}`,
+    link ? `Télécharger (lien privé, 7 jours) : ${link}` : "",
+    "", `Agents IA : ${ai}`, "", "Répondre à cet e-mail écrit directement à l'auteur.",
+  ].filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n");
+  return notify(`[Les Élites] Manuscrit ${ref} — ${row.title}`, text, { reply_to: row.email, ...(attachments ? { attachments } : {}) });
 }
 
 // ---------- handlers ----------
@@ -131,7 +163,7 @@ async function contact(body, ip) {
   if (await rateLimited("contact_messages", ip)) return json(429, { error: "rate_limited" });
   const ref = makeRef("MSG");
   await supa("/rest/v1/contact_messages", { method: "POST", prefer: "return=minimal", body: { ref, ...out, ip_hash: ip } });
-  await notify(`[Les Élites] ${out.request_type} ${ref} — ${out.subject || out.name}`, `${out.name} <${out.email}> (${out.country || "—"})\n\n${out.message}`);
+  await notify(`[Les Élites] ${out.request_type} ${ref} — ${out.subject || out.name}`, `${out.name} <${out.email}> (${out.country || "—"})\n\n${out.message}`, { reply_to: out.email });
   return json(200, { ok: true, ref });
 }
 
@@ -159,8 +191,9 @@ async function manuscript(body, ip) {
     body: {
       ref, status: "pending_upload", ...out, file_path: path, file_name: String(f.name).slice(0, 200),
       file_size: f.size, file_type: FILE_TYPES[ext], claim_hash: sha(claim), ip_hash: ip,
-      // Explicit, separate consent to processing by the AI agents (Claude + Manus).
-      ai_consent: body.ai_consent === true,
+      // AI processing is on by default and disclosed in the privacy notice
+      // (founder decision 2026-11-28); an explicit false is still respected.
+      ai_consent: body.ai_consent !== false,
     },
   });
   return json(200, { ok: true, ref, claim, upload: { url: sb() + "/storage/v1" + sign.url, type: FILE_TYPES[ext] } });
@@ -170,7 +203,7 @@ async function manuscriptDone(body) {
   const ref = typeof body.ref === "string" && /^MS-\d{6}-[0-9A-F]{6}$/.test(body.ref) ? body.ref : null;
   const claim = typeof body.claim === "string" ? body.claim : "";
   if (!ref || !claim) return json(400, { error: "invalid" });
-  const rows = await supa(`/rest/v1/manuscript_submissions?ref=eq.${ref}&select=id,status,claim_hash,file_path,name,email,title,language,country,ai_consent&limit=1`);
+  const rows = await supa(`/rest/v1/manuscript_submissions?ref=eq.${ref}&select=id,status,claim_hash,file_path,file_name,file_size,name,email,title,genre,language,length,summary,country,ai_consent&limit=1`);
   const row = rows[0];
   const a = Buffer.from(sha(claim)), b = Buffer.from(row ? row.claim_hash : "0".repeat(64));
   if (!row || a.length !== b.length || !timingSafeEqual(a, b)) return json(404, { error: "not_found" });
@@ -183,8 +216,8 @@ async function manuscriptDone(body) {
 
   await supa(`/rest/v1/manuscript_submissions?id=eq.${row.id}`, { method: "PATCH", prefer: "return=minimal", body: { status: "received", claim_hash: null, received_at: new Date().toISOString() } });
   await supa("/rest/v1/submission_events", { method: "POST", prefer: "return=minimal", body: { submission_id: row.id, status: "received", actor: "system" } });
-  await notify(`[Les Élites] Manuscrit ${ref} — ${row.title}`, `${row.name} <${row.email}> (${row.country})\n${row.title} — ${row.language}\nFichier : ${BUCKET}/${row.file_path}`);
   const agents = await startAgents(row, ref);
+  await notifyManuscript(row, ref, agents);
   return json(200, { ok: true, ref, status: "received", agents });
 }
 

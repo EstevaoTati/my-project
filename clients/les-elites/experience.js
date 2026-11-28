@@ -27,8 +27,6 @@
   if (!stage) return;
   const chapters = [...document.querySelectorAll('.chapter')];
   const scenes = [...stage.querySelectorAll('.scene')];
-  const railLinks = [...document.querySelectorAll('#rail a')];
-  const railFill = document.getElementById('railFill');
   const nav = document.querySelectorAll('#navLinks a[href^="#"]');
   const FADE = 0.14;
   const conn = navigator.connection || {};
@@ -154,11 +152,9 @@
       lastActive = active;
       [active, active + 1].forEach((i) => { loadPoster(i); loadVideo(i); });
       loadPoster(active + 2);
-      railLinks.forEach((a, i) => (i === active ? a.setAttribute('aria-current', 'step') : a.removeAttribute('aria-current')));
+      document.documentElement.dataset.scene = String(active + 1); // no visible progress UI (founder decision)
       nav.forEach((a) => (a.getAttribute('href') === '#' + chapters[active].id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
     }
-    const total = tops[tops.length - 1] + spans[spans.length - 1] - tops[0];
-    if (railFill) railFill.style.setProperty('--g', clamp((y - tops[0]) / total).toFixed(4));
 
     // Pointer parallax eases too.
     const kp = 1 - Math.pow(1 - 0.06, dt / 16.7);
