@@ -89,7 +89,6 @@ renvoyé à l'auteur.
    - `RESEND_API_KEY` ;
    - `AGENTS_SECRET` (au moins 24 caractères aléatoires).
 5. **Tester** : soumettre un court DOCX, puis attendre les deux e-mails (réception immédiate, puis travail des agents)
-   l'e-mail.
 
 ## Réglages
 
