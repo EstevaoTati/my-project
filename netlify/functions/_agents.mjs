@@ -31,7 +31,10 @@ export const EDIT_CONCURRENCY = Number(env("AGENTS_CONCURRENCY", "4"));
 export const EDIT_MODEL = env("EDIT_MODEL", "claude-opus-5-5");
 
 // ---------------------------------------------------------------- Supabase
-const sb = () => env("SUPABASE_URL").replace(/\/+$/, "");
+// Keep only the project origin: the dashboard's "Data API" page shows the URL
+// with /rest/v1 on the end, and a pasted path would double every request
+// (PostgREST answers 404 PGRST125). https://x.supabase.co/rest/v1/ → https://x.supabase.co
+const sb = () => { const u = env("SUPABASE_URL").trim(); try { return new URL(u).origin; } catch { return u.replace(/\/+$/, ""); } };
 async function supa(path, { method = "GET", body, prefer, raw, headers = {}, timeout = 20000 } = {}) {
   const key = env("SUPABASE_SERVICE_KEY");
   const ctl = new AbortController();

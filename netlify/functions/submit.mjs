@@ -48,7 +48,10 @@ const env = (k, d = "") => process.env[k] || d;
 // service_role key is a JWT and also needs Authorization (works to end-2026).
 const bearer = (key) => (/^eyJ/.test(key) ? { authorization: `Bearer ${key}` } : {});
 const configured = () => Boolean(env("SUPABASE_URL") && env("SUPABASE_SERVICE_KEY"));
-const sb = () => env("SUPABASE_URL").replace(/\/+$/, "");
+// Keep only the project origin: the dashboard's "Data API" page shows the URL
+// with /rest/v1 on the end, and a pasted path would double every request
+// (PostgREST answers 404 PGRST125). https://x.supabase.co/rest/v1/ → https://x.supabase.co
+const sb = () => { const u = env("SUPABASE_URL").trim(); try { return new URL(u).origin; } catch { return u.replace(/\/+$/, ""); } };
 const sha = (s) => createHash("sha256").update(String(s)).digest("hex");
 
 async function supa(path, { method = "GET", body, prefer, raw } = {}) {

@@ -208,6 +208,13 @@ const rb = await post({ ...form, kind: "manuscript-mail", file: { name: "big.pdf
 ok(rb.status === 422 && rb.fields?.file === "size", "files over 4 MB are refused on the direct route (mail app fallback instead)");
 process.env.SUPABASE_SERVICE_KEY = "sb_secret_testkey";
 
+console.log("Supabase URL pasted with /rest/v1");
+const goodUrl = process.env.SUPABASE_URL;
+process.env.SUPABASE_URL = goodUrl + "/rest/v1/";
+const rp = await post({ ...form, email: "path@example.com" });
+ok(rp.ok && rp.upload?.url?.startsWith(goodUrl + "/storage/v1/"), "a pasted /rest/v1 is ignored: requests still reach the project");
+process.env.SUPABASE_URL = goodUrl;
+
 console.log("explicit opt-out → no AI");
 const before = { a: calls.anthropic.length, m: calls.manus.length };
 const r3 = await post({ ...form, email: "autre@example.com", ai_consent: false });
