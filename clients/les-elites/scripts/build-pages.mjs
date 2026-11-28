@@ -24,7 +24,7 @@ const D = load("data/catalog.js", "LE_DATA");
 const C = load("content.js", "LE_CONTENT");
 const CHECK = process.argv.includes("--check");
 const ORIGIN = D.site.origin.replace(/\/$/, "");
-const V = "v=9";
+const V = "v=10";
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fr = (k) => { const v = C.fr[k]; if (v === undefined) throw new Error("missing content key " + k); return v; };
 // <tag data-i18n="key">French</tag>

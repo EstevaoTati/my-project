@@ -42,7 +42,8 @@ const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, "http://x"); const p = u.pathname; const body = await readBody(req);
   // Supabase's new secret keys are accepted in the apikey header ONLY.
   if (/^\/(rest|storage)\/v1\//.test(p) && !/\/(upload\/sign|public-signed)\//.test(p)) {
-    if (req.headers.apikey !== "sb_secret_testkey" || req.headers.authorization) keyViolations.push(`${req.method} ${p}`);
+    if (req.headers.authorization) keyViolations.push(`${req.method} ${p}`);
+    if (req.headers.apikey !== "sb_secret_testkey") return send(res, 401, { code: "PGRST301", message: "bad key" });
   }
   // ---- Supabase REST
   let m = /^\/rest\/v1\/(\w+)$/.exec(p);
@@ -192,13 +193,28 @@ ok(/Le Livre Témoin/.test(mail.subject) && /Ouvrir la tâche dans Manus/.test(m
 await poll();
 ok(calls.emails.length === 1, "a later poll does not send it twice");
 
+console.log("safety net when Supabase refuses");
+process.env.SUPABASE_SERVICE_KEY = "sb_secret_wrong";
+const rx = await post({ ...form, email: "x@example.com" });
+ok(rx.status === 502 && rx.upstream === 401 && rx.code === "PGRST301", `the error names the cause (upstream ${rx.upstream}, ${rx.code})`);
+const nMail = calls.received.length;
+const small = docx.toString("base64");
+const rm = await post({ ...form, kind: "manuscript-mail", email: "direct@example.com", file: { name: "livre.docx", type: "x", size: docx.length, data: small } });
+const dm = calls.received[nMail]?.body || {};
+ok(rm.ok && /^MS-/.test(rm.ref) && rm.via === "mail", `direct route answers ok (${rm.ref})`);
+ok(dm.to?.[0] === "leselitespublishinghouse@gmail.com" && dm.reply_to === "direct@example.com" && Buffer.from(dm.attachments?.[0]?.content || "", "base64").equals(docx), "manuscript e-mailed to the house with the file, even with Supabase down");
+const big = Buffer.alloc(4.2 * 1024 * 1024, 65).toString("base64");
+const rb = await post({ ...form, kind: "manuscript-mail", file: { name: "big.pdf", type: "application/pdf", size: 1, data: big } });
+ok(rb.status === 422 && rb.fields?.file === "size", "files over 4 MB are refused on the direct route (mail app fallback instead)");
+process.env.SUPABASE_SERVICE_KEY = "sb_secret_testkey";
+
 console.log("explicit opt-out → no AI");
 const before = { a: calls.anthropic.length, m: calls.manus.length };
 const r3 = await post({ ...form, email: "autre@example.com", ai_consent: false });
 await fetch(r3.upload.url, { method: "PUT", body: docx });
 const r4 = await post({ kind: "manuscript-done", ref: r3.ref, claim: r3.claim });
 await new Promise((r) => setTimeout(r, 300));
-ok(calls.received.length === 2 && /non demandés/.test(calls.received[1].body.text), "without consent the manuscript is still e-mailed to the house");
+ok(/non demandés/.test(calls.received.at(-1)?.body.text || ""), "without consent the manuscript is still e-mailed to the house");
 ok(r4.agents === "not_requested" && calls.anthropic.length === before.a && calls.manus.length === before.m && tables.ai_jobs.length === 1, "manuscript received, no data sent to any AI service");
 
 ok(keyViolations.length === 0, "Supabase secret key sent in apikey only, never as Bearer" + (keyViolations.length ? ` (${keyViolations.slice(0, 3).join(", ")})` : ""));

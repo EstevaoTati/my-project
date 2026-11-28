@@ -61,6 +61,10 @@
       'f.consent': 'J’accepte que mes données soient utilisées pour traiter ma demande, conformément à la politique de confidentialité.',
       'f.sending': 'Envoi en cours…', 'f.ok': 'Merci. Votre message a bien été reçu. Référence : {ref}',
       'f.err': 'L’envoi a échoué. Merci de réessayer dans un instant.',
+      'f.errSize': 'Fichier trop lourd : 20 Mo maximum. Compressez le PDF ou envoyez un DOCX.',
+      'f.errType': 'Format non accepté : PDF, DOCX, DOC, ODT ou RTF.',
+      'f.errRate': 'Trop d’envois depuis cette connexion. Réessayez dans une heure.',
+      'f.errFields': 'Merci de vérifier les champs signalés.',
       'f.off': 'Le formulaire n’est pas encore activé sur ce site. Il le sera très bientôt.',
       'f.req': 'Champ requis', 'f.mailOpen': 'Votre messagerie s’ouvre avec le message prêt à envoyer. Sinon, écrivez-nous à', 'm.attach': 'Merci de joindre votre manuscrit à cet email', 'b.new': 'Nouveauté',
 
@@ -142,6 +146,10 @@
       'f.consent': 'I agree that my data is used to handle my request, in line with the privacy policy.',
       'f.sending': 'Sending…', 'f.ok': 'Thank you. Your message was received. Reference: {ref}',
       'f.err': 'Sending failed. Please try again in a moment.',
+      'f.errSize': 'File too large: 20 MB maximum. Compress the PDF or send a DOCX.',
+      'f.errType': 'File type not accepted: PDF, DOCX, DOC, ODT or RTF.',
+      'f.errRate': 'Too many submissions from this connection. Try again in an hour.',
+      'f.errFields': 'Please check the highlighted fields.',
       'f.off': 'This form is not switched on yet. It will be very soon.',
       'f.req': 'Required', 'f.mailOpen': 'Your email app opens with the message ready to send. Otherwise, write to us at', 'm.attach': 'Please attach your manuscript to this email', 'b.new': 'New release',
 
