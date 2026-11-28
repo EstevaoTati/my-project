@@ -99,6 +99,10 @@ Everything AI-produced is a **draft for the editorial team**, said in the e-mail
 | `AGENTS_MAX_WORDS` | no | default 250 000 |
 | `EDIT_MODEL`, `MANUS_PROFILE` | no | model / Manus agent profile overrides |
 
+Step-by-step setup (Supabase, Resend, Anthropic, Manus, Netlify) and the
+Make alternative: `docs/setup-email-and-agents.md`. Optional Make hand-off:
+`MAKE_WEBHOOK_URL` (+ `MAKE_WEBHOOK_SECRET`) receives every manuscript as JSON.
+
 No Gmail password is used anywhere: sending goes through Resend's API.
 Genspark is not wired: it publishes no official API documentation we could
 verify (see `docs/decisions/2026-11-28-les-elites-ai-agents.md`).
