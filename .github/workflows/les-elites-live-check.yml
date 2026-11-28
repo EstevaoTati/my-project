@@ -33,3 +33,14 @@ jobs:
             verdict="OTHER"; [ "$live" = "$repo" ] && verdict="SERIE-A (repo)"; [ "$live" = "$prevB" ] && verdict="SERIE-B (old warm classic)"
             echo "$f  $code  live=$live  -> $verdict  [$cc $age]"
           done
+      - name: Probe the manuscript API (writes nothing)
+        run: |
+          U=https://leselitespublishinghouse.com
+          for body in '{"kind":"probe"}' '{"kind":"manuscript-done","ref":"MS-000000-000000","claim":"probe"}'; do
+            echo "== POST /api/submit $body"
+            curl -sS -o resp.txt -w "HTTP %{http_code}\n" -X POST "$U/api/submit" -H "origin: $U" -H "content-type: application/json" --data "$body"
+            head -c 300 resp.txt; echo
+          done
+          echo "== CSP connect-src"; curl -sSI "$U/manuscrit.html" | grep -io "connect-src[^;]*" || echo "(no CSP header)"
+          echo "== which forms.js is live"; curl -sS "$U/forms.js" | grep -o "manuscripts || C.email\|C.manuscripts" | head -1 || true
+
