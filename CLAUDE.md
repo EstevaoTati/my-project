@@ -13,6 +13,12 @@ esbuild) + Supabase (Postgres + private Storage). Netlify site = repo root.
 
 ## Standing rules (founder decisions)
 
+- **Never mix LES ÉLITES with MWINDA** (founder, 2026-11-28). All LES ÉLITES
+  work goes to the branch `les-elites-standalone` (repository root = the site)
+  until it has its own repository: no MWINDA branch, pull request or preview.
+  The live site deploys from GitHub automatically; check it with the
+  `les-elites-live-check` workflow, which is read-only.
+
 - **Art direction: contemporary (série A)** — dark stone, glass and bronze
   headquarters, reflecting pool, bronze open-book sculpture, glass observatory
   at sunrise. Founder decision 2026-11-28, replacing the warm classic library —
