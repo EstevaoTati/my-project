@@ -23,8 +23,19 @@ boomerang loops with a scroll-driven camera.
   série A has no vertical clip and this avoids a new generation.
 - Page stills (`assets/scenes/*.jpg`) are re-cut from the série A keyframes.
 - The painted CSS fallbacks are repainted in stone, glass and bronze.
-- Encoding runs on GitHub's runners (manual `les-elites-media` workflow), because
+- Encoding runs on GitHub's runners (`les-elites-media` workflow), because
   the Higgsfield CDN is blocked from the sandbox.
 
 Série B stays in git history, and its job ids remain in
 `docs/higgsfield-production.md`.
+
+## Follow-up: stale videos after deploy (same day)
+
+After deploying série A, the founder still saw the old footage. A check run on
+GitHub's runners (`les-elites-live-check` workflow) showed the domain serving
+série A byte for byte. The cause was the cache: `/media/*` is served
+`immutable` for a year under unchanged file names, so browsers replayed série B.
+
+Every media URL now carries a hash of its content (`mv()` in
+`build-pages.mjs`), so new footage gets a new URL. The media workflow
+regenerates the pages before packaging.
