@@ -1,0 +1,29 @@
+# LES ÉLITES — read-only check of the live site against this repository.
+# Runs on GitHub's runners. Writes nothing: the API probes are refused on purpose.
+name: les-elites-live-check
+on:
+  workflow_dispatch:
+  push:
+    branches: [les-elites-standalone]
+    paths: [.github/workflows/les-elites-live-check.yml]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare live files and probe the API
+        run: |
+          U=https://leselitespublishinghouse.com
+          echo "== asset version live: $(curl -sS "$U/manuscrit.html" | grep -oE 'forms\.js\?v=[0-9]+' | head -1)"
+          echo "== asset version here: $(grep -oE 'forms\.js\?v=[0-9]+' manuscrit.html | head -1)"
+          for f in scene-01.mp4 scene-02.mp4 scene-03.mp4 scene-04.mp4 scene-05.mp4; do
+            live=$(curl -sS "$U/media/$f" | sha256sum | cut -c1-12); here=$(sha256sum "media/$f" | cut -c1-12)
+            [ "$live" = "$here" ] && echo "$f  same as repo" || echo "$f  DIFFERENT (live $live, repo $here)"
+          done
+          echo "== API: function deployed? (expect 400 kind)"
+          curl -sS -o r.txt -w "HTTP %{http_code} " -X POST "$U/api/submit" -H "origin: $U" -H "content-type: application/json" --data '{"kind":"probe"}'; cat r.txt; echo
+          echo "== API: Supabase reachable? (expect 404 not_found)"
+          curl -sS -o r.txt -w "HTTP %{http_code} " -X POST "$U/api/submit" -H "origin: $U" -H "content-type: application/json" --data '{"kind":"manuscript-done","ref":"MS-000000-000000","claim":"probe"}'; cat r.txt; echo
+          echo "== API: e-mail safety net deployed? (expect 422 invalid)"
+          curl -sS -o r.txt -w "HTTP %{http_code} " -X POST "$U/api/submit" -H "origin: $U" -H "content-type: application/json" --data '{"kind":"manuscript-mail"}'; head -c 60 r.txt; echo
