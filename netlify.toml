@@ -62,6 +62,21 @@
   status = 404
   force = true
 [[redirects]]
+  from = "/deploy-windows.bat"
+  to = "/404"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/deploy-mac.command"
+  to = "/404"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/START-HERE.md"
+  to = "/404"
+  status = 404
+  force = true
+[[redirects]]
   from = "/README.md"
   to = "/404"
   status = 404
