@@ -69,8 +69,8 @@ html.js:not(.classic) .pin { padding-top: calc(var(--nav-h) + var(--topbar) + 12
 .read-list li:hover { padding-left: 40px; color: var(--gold-hi); }
 .read-list li:hover::before { background: var(--gold); }
 .cta-band { margin: 40px 0 0; padding: clamp(60px, 9vw, 110px) 0; text-align: center; background:
-  linear-gradient(rgba(12,12,14,.72), rgba(12,12,14,.86)), url('assets/scenes/study.jpg') center / cover; border-block: 1px solid var(--line); }
-.page-sub .cta-band { background-image: linear-gradient(rgba(12,12,14,.72), rgba(12,12,14,.86)), url('assets/scenes/study.jpg'); }
+  linear-gradient(rgba(12,12,14,.72), rgba(12,12,14,.86)), url('assets/scenes/study.jpg?v=serieA') center / cover; border-block: 1px solid var(--line); }
+.page-sub .cta-band { background-image: linear-gradient(rgba(12,12,14,.72), rgba(12,12,14,.86)), url('assets/scenes/study.jpg?v=serieA'); }
 .cta-band .title { margin-inline: auto; max-width: 20ch; }
 .cta-band .lead { margin-inline: auto; }
 

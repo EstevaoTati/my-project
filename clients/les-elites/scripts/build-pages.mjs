@@ -14,12 +14,17 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+// Media are cached "immutable" for a year under stable names, so a re-render
+// (série B → série A) stayed invisible to returning visitors. Every media URL
+// carries a hash of the file: new content = new URL, nothing stale.
+import { createHash } from "node:crypto";
+const mv = (rel) => { try { return rel + "?v=" + createHash("sha256").update(readFileSync(join(ROOT, rel))).digest("hex").slice(0, 10); } catch { return rel; } };
 const load = (f, key) => { const sb = { window: {} }; vm.runInNewContext(readFileSync(join(ROOT, f), "utf8"), sb); return sb.window[key]; };
 const D = load("data/catalog.js", "LE_DATA");
 const C = load("content.js", "LE_CONTENT");
 const CHECK = process.argv.includes("--check");
 const ORIGIN = D.site.origin.replace(/\/$/, "");
-const V = "v=8";
+const V = "v=9";
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fr = (k) => { const v = C.fr[k]; if (v === undefined) throw new Error("missing content key " + k); return v; };
 // <tag data-i18n="key">French</tag>
@@ -169,7 +174,7 @@ const dust = () => `<div class="dust" aria-hidden="true">${Array.from({ length: 
 // ---------- index.html : the immersive journey ----------
 {
   const shelf = D.books.map((b) => `<li><a href="livres/${b.id}.html">${esc(b.fr.title)}</a> — ${esc(author(b).name)}</li>`).join("");
-  const scene = (n) => `<div class="scene s${n}" data-scene="${n}"><div class="paint"></div><img class="poster" data-src="media/scene-0${n}.jpg" alt=""><video muted loop playsinline preload="none" data-src="media/scene-0${n}.mp4" data-src-m="media/scene-0${n}-m.mp4"></video></div>`;
+  const scene = (n) => `<div class="scene s${n}" data-scene="${n}"><div class="paint"></div><img class="poster" data-src="${mv(`media/scene-0${n}.jpg`)}" alt=""><video muted loop playsinline preload="none" data-src="${mv(`media/scene-0${n}.mp4`)}" data-src-m="${mv(`media/scene-0${n}-m.mp4`)}"></video></div>`;
   const pillars = [1, 2, 3, 4].map((i) => `<li data-reveal style="--delay:${i * 0.08}s"><b>0${i}</b><span><strong data-i18n="about.p${i}t">${esc(fr(`about.p${i}t`))}</strong><em data-i18n="about.p${i}">${esc(fr(`about.p${i}`))}</em></span></li>`).join("");
   const body = `  <div class="exp-tools">
     <button type="button" class="chip" id="classicBtn" data-i18n="ui.skipExp">Passer l’expérience</button>
@@ -303,7 +308,7 @@ const dust = () => `<div class="dust" aria-hidden="true">${Array.from({ length: 
     </section>
     <section class="wrap split-2">
       <div data-reveal="left">
-        <figure class="framed" data-tilt><img src="assets/scenes/hall.jpg" alt="" loading="lazy" onerror="this.closest('figure').classList.add('noimg')"><figcaption><span class="big" data-count="2025">2025</span><span data-i18n="about.founded">${esc(fr("about.founded"))}</span></figcaption></figure>
+        <figure class="framed" data-tilt><img src="${mv("assets/scenes/hall.jpg")}" alt="" loading="lazy" onerror="this.closest('figure').classList.add('noimg')"><figcaption><span class="big" data-count="2025">2025</span><span data-i18n="about.founded">${esc(fr("about.founded"))}</span></figcaption></figure>
       </div>
       <div data-reveal="right">
         ${T("p", "about.body", 'class="body body-lg"')}

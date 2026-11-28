@@ -41,12 +41,13 @@ jobs:
           ls media/*.jpg
       - name: Rebuild Netlify Drop package
         working-directory: clients/les-elites
-        run: bash scripts/package-netlify.sh
+        # Media URLs carry a content hash: regenerate the pages first.
+        run: node scripts/build-pages.mjs && bash scripts/package-netlify.sh
       - name: Commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add clients/les-elites/media clients/les-elites/assets/scenes clients/les-elites-netlify.zip
+          git add clients/les-elites clients/les-elites-netlify.zip
           git diff --cached --quiet && { echo "no change"; exit 0; }
           git commit -m "Les Élites: encoded Higgsfield scene clips, posters and stills"
           git push

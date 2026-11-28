@@ -28,3 +28,14 @@ boomerang loops with a scroll-driven camera.
 
 Série B stays in git history, and its job ids remain in
 `docs/higgsfield-production.md`.
+
+## Follow-up: stale videos after deploy (same day)
+
+After deploying série A, the founder still saw the old footage. A check run on
+GitHub's runners (`les-elites-live-check` workflow) showed the domain serving
+série A byte for byte. The cause was the cache: `/media/*` is served
+`immutable` for a year under unchanged file names, so browsers replayed série B.
+
+Every media URL now carries a hash of its content (`mv()` in
+`build-pages.mjs`), so new footage gets a new URL. The media workflow
+regenerates the pages before packaging.
