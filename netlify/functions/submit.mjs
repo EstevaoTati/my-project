@@ -21,6 +21,10 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { kick as kickAgents, download, signedUrl } from "./_agents.mjs";
 
 const MAX_BODY = 32 * 1024;
+// Direct e-mail route (no Supabase): the file travels in the request, so it is
+// limited by Netlify's 6 MB request cap — 4 MB of file once base64-encoded.
+const MAX_MAIL_FILE = 4 * 1024 * 1024;
+const MAX_MAIL_BODY = 5_900_000;
 const MAX_FILE = 20 * 1024 * 1024;
 const FILE_TYPES = {
   pdf: "application/pdf",
@@ -61,8 +65,12 @@ async function supa(path, { method = "GET", body, prefer, raw } = {}) {
     const text = await res.text();
     if (raw) return { ok: res.ok, status: res.status, text };
     if (!res.ok) {
-      console.error("supabase", method, path.split("?")[0], res.status, text.slice(0, 200));
-      throw new Error("supabase " + res.status);
+      console.error("supabase", method, path.split("?")[0], res.status, text.slice(0, 300));
+      let code = "";
+      try { code = String(JSON.parse(text).code || JSON.parse(text).error || "").slice(0, 40); } catch {}
+      const err = new Error("supabase " + res.status);
+      err.upstream = res.status; err.code = code;
+      throw err;
     }
     return text ? JSON.parse(text) : null;
   } finally {
@@ -203,6 +211,47 @@ async function manuscript(body, ip) {
   return json(200, { ok: true, ref, claim, upload: { url: sb() + "/storage/v1" + sign.url, type: FILE_TYPES[ext] } });
 }
 
+// Safety net: when the private-storage route fails (Supabase down or
+// misconfigured), the browser sends the manuscript here and it is e-mailed
+// straight to the house. Same validation; per-instance rate limit; no AI agents
+// (they need the stored file) — the e-mail says so.
+const mailHits = new Map();
+async function manuscriptMail(body, req) {
+  if (!allowedOrigin(req)) return json(403, { error: "origin" });
+  if (!env("RESEND_API_KEY")) return json(501, { error: "not_configured" });
+  const { out, errors } = validate(body, {
+    name: [120, true], email: [200, true], phone: [40], country: [80, true], title: [200, true],
+    genre: [80, true], language: [60, true], summary: [3000, true], length: [60], message: [3000],
+  });
+  const f = body.file || {};
+  const ext = String(f.name || "").toLowerCase().split(".").pop();
+  const data = typeof f.data === "string" ? f.data : "";
+  const bytes = Math.floor(data.length * 3 / 4);
+  if (!FILE_TYPES[ext] || !/^[A-Za-z0-9+/=]+$/.test(data)) errors.file = "type";
+  else if (!bytes || bytes > MAX_MAIL_FILE) errors.file = "size";
+  if (Object.keys(errors).length) return json(422, { error: "invalid", fields: errors });
+  const ip = ipHash(req), now = Date.now();
+  const hits = (mailHits.get(ip) || []).filter((t) => now - t < 3600e3);
+  if (hits.length >= 3) return json(429, { error: "rate_limited" });
+  mailHits.set(ip, [...hits, now]);
+
+  const ref = makeRef("MS");
+  const name = String(f.name).replace(/[^\w.\- ]+/g, "_").slice(0, 120);
+  const text = [
+    `Nouveau manuscrit reçu — réf. ${ref} (envoi direct par e-mail)`, "",
+    `Titre : ${out.title}`, `Auteur : ${out.name} <${out.email}>`, `Pays : ${out.country || "—"}`,
+    out.phone ? `Téléphone : ${out.phone}` : "",
+    `Genre : ${out.genre || "—"} · Langue : ${out.language || "—"} · Longueur : ${out.length || "—"}`, "",
+    `Résumé :\n${out.summary}`, out.message ? `\nMessage :\n${out.message}` : "", "",
+    `Fichier : ${name} (en pièce jointe)`, "",
+    "Note : le stockage privé (Supabase) n'a pas répondu ; ce manuscrit n'a donc pas été enregistré en base et les agents IA ne l'ont pas traité. Vérifiez la configuration Supabase.",
+    "", "Répondre à cet e-mail écrit directement à l'auteur.",
+  ].filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n");
+  const sent = await notify(`[Les Élites] Manuscrit ${ref} — ${out.title}`, text, { reply_to: out.email, attachments: [{ filename: name, content: data }] });
+  if (!sent) return json(502, { error: "mail_failed" });
+  return json(200, { ok: true, ref, via: "mail" });
+}
+
 async function manuscriptDone(body) {
   const ref = typeof body.ref === "string" && /^MS-\d{6}-[0-9A-F]{6}$/.test(body.ref) ? body.ref : null;
   const claim = typeof body.claim === "string" ? body.claim : "";
@@ -273,15 +322,21 @@ async function startAgents(row, ref) {
 export default async (req) => {
   if (req.method !== "POST") return json(405, { error: "method" });
   if (!allowedOrigin(req)) return json(403, { error: "origin" });
-  if (!configured()) return json(501, { error: "not_configured" });
   const len = Number(req.headers.get("content-length") || 0);
-  if (len > MAX_BODY) return json(413, { error: "too_large" });
+  if (len > MAX_MAIL_BODY) return json(413, { error: "too_large" });
   let body;
   try {
     const text = await req.text();
-    if (text.length > MAX_BODY) return json(413, { error: "too_large" });
+    if (text.length > MAX_MAIL_BODY) return json(413, { error: "too_large" });
     body = JSON.parse(text);
+    // Only the direct e-mail route may carry a file; everything else stays small.
+    if (body?.kind !== "manuscript-mail" && text.length > MAX_BODY) return json(413, { error: "too_large" });
   } catch { return json(400, { error: "bad_json" }); }
+  if (body?.kind === "manuscript-mail" && !body.website) {
+    try { return await manuscriptMail(body, req); }
+    catch (e) { console.error("manuscript-mail failed", e.message); return json(502, { error: "mail_failed" }); }
+  }
+  if (!configured()) return json(501, { error: "not_configured" });
   if (!body || typeof body !== "object") return json(400, { error: "bad_json" });
   // Honeypot: bots fill every field. Answer like a success, store nothing.
   if (body.website) return json(200, { ok: true, ref: makeRef(body.kind === "contact" ? "MSG" : "MS") });
@@ -294,7 +349,9 @@ export default async (req) => {
     return json(400, { error: "kind" });
   } catch (e) {
     console.error("submit failed", e.message);
-    return json(502, { error: "upstream" });
+    // Status + code only (e.g. 401 = wrong key, 404 = wrong URL or table,
+    // 42703 = a migration was not run): enough to diagnose, nothing secret.
+    return json(502, { error: "upstream", upstream: e.upstream || 0, code: e.code || "" });
   }
 };
 

@@ -84,6 +84,47 @@
     st.innerHTML = `${t('f.mailOpen')} <a href="${href}">${to}</a>`;
     location.href = href;
   }
+  // A failure names its cause and carries a short code (step + HTTP status),
+  // so the house can tell exactly where it broke: R = register, U = upload,
+  // D = confirm, N = network.
+  function fail(form, code, r) {
+    const f = (r && r.fields) || {};
+    if (r && r.fields) mark(form, r.fields);
+    const key = f.file === 'size' ? 'f.errSize' : f.file === 'type' ? 'f.errType'
+      : (r && r.status === 429) ? 'f.errRate' : (r && r.fields) ? 'f.errFields' : 'f.err';
+    say(form, key, null, 'bad');
+    const s = form.querySelector('.form-status');
+    s.textContent += ` [${code}]`;
+    try { console.warn('LES ÉLITES form error', code, r); } catch (e) {}
+  }
+  // Fallback: the file goes in the request and the server e-mails it to the
+  // house (≤ 4 MB, Netlify's request cap). Larger files: the visitor's own
+  // mail app opens, addressed to the house, asking them to attach the file.
+  const toBase64 = (file) => new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => res(String(fr.result).split(',')[1] || '');
+    fr.onerror = () => rej(fr.error);
+    fr.readAsDataURL(file);
+  });
+  async function directMail(form, data, file, code) {
+    try { console.warn('LES ÉLITES: storage route failed', code, '- sending by e-mail'); } catch (e) {}
+    if (file.size <= 4 * 1024 * 1024) {
+      try {
+        const payload = { ...data, kind: 'manuscript-mail', file: { name: file.name, type: file.type, size: file.size, data: await toBase64(file) } };
+        const m = await post(payload);
+        if (m.ok) {
+          form.reset();
+          say(form, 'm.ok', { ref: m.ref }, 'ok');
+          return;
+        }
+        if (m.status === 422 || m.status === 429) return fail(form, 'M' + m.status, m);
+        code += '/M' + m.status;
+      } catch (e) { code += '/MN'; }
+    }
+    mailFallback(form, data);
+    const st = form.querySelector('.form-status');
+    if (st) st.append(` [${code}]`);
+  }
   function busy(form, on) {
     const b = form.querySelector('[type=submit]');
     b.disabled = on; b.setAttribute('aria-busy', String(on));
@@ -108,18 +149,30 @@
         const file = form.querySelector('[type=file]').files[0];
         delete data.file;
         data.file = { name: file.name, size: file.size, type: file.type };
-        const r = await post(data);
-        if ((r.status === 501 || r.status === 404)) return mailFallback(form, data);
-        if (!r.ok) { if (r.fields) mark(form, r.fields); return say(form, 'f.err', null, 'bad'); }
-        const up = await fetch(r.upload.url, { method: 'PUT', headers: { 'content-type': r.upload.type, 'x-upsert': 'false' }, body: file });
-        if (!up.ok) return say(form, 'f.err', null, 'bad');
-        const done = await post({ kind: 'manuscript-done', ref: r.ref, claim: r.claim });
-        if (!done.ok) return say(form, 'f.err', null, 'bad');
+        // Normal route: private storage + agents. Any server-side failure falls
+        // back to e-mailing the manuscript straight to the house.
+        let r = {}, code = '';
+        try { r = await post(data); } catch (e) { code = 'N'; }
+        if (!code && !r.ok) {
+          if (r.status === 422 || r.status === 429) return fail(form, 'R' + r.status, r); // the visitor can fix these
+          code = 'R' + r.status + (r.upstream ? '-' + r.upstream : '') + (r.code ? '-' + r.code : '');
+        }
+        if (!code) {
+          let up = null;
+          try { up = await fetch(r.upload.url, { method: 'PUT', headers: { 'content-type': r.upload.type, 'x-upsert': 'false' }, body: file }); } catch (e) {}
+          if (!up || !up.ok) code = 'U' + (up ? up.status : 0);
+        }
+        if (!code) {
+          let done = {};
+          try { done = await post({ kind: 'manuscript-done', ref: r.ref, claim: r.claim }); } catch (e) {}
+          if (!done.ok) code = 'D' + (done.status || 0) + (done.upstream ? '-' + done.upstream : '');
+        }
+        if (code) return directMail(form, data, file, code);
         form.reset();
         say(form, 'm.ok', { ref: r.ref }, 'ok');
         try { localStorage.setItem('le.lastRef', r.ref); } catch (e2) {}
       } catch (err) {
-        say(form, 'f.err', null, 'bad');
+        fail(form, 'N', null);
       } finally {
         busy(form, false);
       }
