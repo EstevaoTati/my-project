@@ -81,12 +81,13 @@ console.log("desktop experience" + (MEDIA ? " (with media)" : " (no media → pa
   const ids = ["arrivee", "maison", "bibliotheque", "atelier", "observatoire"];
   for (const [i, id] of ids.entries()) {
     await scrollToChapter(p, id, 0.5);
-    const cur = await p.getAttribute(`#rail a:nth-of-type(${i + 1})`, "aria-current");
-    ok(cur === "step", `scene ${i + 1} (${id}) becomes active`);
+    const cur = await p.evaluate(() => document.documentElement.dataset.scene);
+    ok(cur === String(i + 1), `scene ${i + 1} (${id}) becomes active`);
     const op = await p.evaluate((n) => getComputedStyle(document.querySelector(`.scene.s${n}`)).opacity, i + 1);
     ok(+op > 0.99, `scene ${i + 1} layer fully visible (opacity ${op})`);
     if (SHOTS) await p.screenshot({ path: `${SHOTS}/desktop-${i + 1}-${id}.png` });
   }
+  ok(await p.evaluate(() => !document.querySelector(".rail, #rail")), "no scroll-progress rail on screen");
   // threshold cross-fade
   await scrollToChapter(p, "maison", 0.95);
   const fade = await p.evaluate(() => +document.querySelector(".scene.s3").style.opacity);
@@ -284,7 +285,7 @@ console.log("link & button audit");
     await p.goto(BASE + pg); await settle(p, 250);
     const hrefs = await p.$$eval("a[href]", (as) => as.map((a) => a.getAttribute("href")));
     for (const h of hrefs) {
-      if (/^https:\/\/(a\.co|maps\.google\.com)\//.test(h) || /^mailto:estevaomacumba@gmail\.com/.test(h) || /^tel:\+17065725957$/.test(h)) continue;
+      if (/^https:\/\/(a\.co|maps\.google\.com)\//.test(h) || /^mailto:(estevaomacumba|leselitespublishinghouse)@gmail\.com/.test(h) || /^tel:\+17065725957$/.test(h)) continue;
       if (/^(https?:|mailto:|tel:)/.test(h)) { bad.push(`${pg} → unexpected external ${h}`); continue; }
       if (h === "#" || h === "") { bad.push(`${pg} → empty link`); continue; }
       const u = new URL(h, BASE + pg);

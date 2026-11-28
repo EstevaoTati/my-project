@@ -19,11 +19,12 @@
   <link rel="apple-touch-icon" href="assets/brand/favicon-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="styles.css?v=7">
-  <link rel="stylesheet" href="pages.css?v=7">
-  <link rel="stylesheet" href="site.css?v=7">
-  <link rel="stylesheet" href="motion.css?v=7">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="styles.css?v=8">
+  <link rel="stylesheet" href="pages.css?v=8">
+  <link rel="stylesheet" href="site.css?v=8">
+  <link rel="stylesheet" href="motion.css?v=8">
+  <link rel="stylesheet" href="theme.css?v=8">
   <script>document.documentElement.classList.add('js','page');try{localStorage.removeItem('le.classic');localStorage.removeItem('le.motion');if(/[?&]mode=immersi/.test(location.search)){sessionStorage.removeItem('le.classic');sessionStorage.removeItem('le.motion')}if(sessionStorage.getItem('le.motion')==='off')document.documentElement.classList.add('calm')}catch(e){}</script>
 </head>
 <body class="page-sub" data-base="">
@@ -61,6 +62,7 @@
         <p class="kicker" data-reveal data-i18n="lab.kicker">L’Atelier des Auteurs</p>
         <h1 class="title title-xl" data-split data-i18n="m.title">Soumettre un manuscrit</h1>
         <p data-i18n="ct.panelDesc" class="lead left" data-reveal style="--delay:.3s">Vous avez un projet éditorial qui s’inscrit dans notre ligne éditoriale ? Nous serions honorés d’étudier votre manuscrit. Notre équipe vous répondra dans les 5 jours ouvrables.</p>
+        <p class="inbox" data-reveal style="--delay:.4s"><span data-i18n="m.inbox">Chaque manuscrit soumis est transmis directement à notre boîte éditoriale :</span> <a href="mailto:leselitespublishinghouse@gmail.com">leselitespublishinghouse@gmail.com</a></p>
       </div>
     </section>
     <section class="wrap narrow" data-reveal>
@@ -87,13 +89,6 @@
         </div>
         <label><span data-i18n="m.more">Message complémentaire</span><textarea name="message" maxlength="3000" rows="3"></textarea></label>
         <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
-        <fieldset class="ai-box" data-reveal>
-          <legend data-i18n="ai.title">Édition professionnelle assistée par IA</legend>
-          <p data-i18n="ai.desc">Deux agents travaillent dès la réception : un agent éditorial corrige votre manuscrit (orthographe, grammaire, ponctuation, typographie) en respectant votre voix et rédige un rapport ; un agent design conçoit une proposition de couverture. Leur travail est relu par notre équipe éditoriale avant tout retour.</p>
-          <ul class="ai-steps"><li data-i18n="ai.s1">Correction &amp; rapport éditorial (Word)</li><li data-i18n="ai.s2">Couverture : face, couverture complète, 4e de couverture</li><li data-i18n="ai.s3">Transmis à l’équipe Les Élites dès la fin du traitement</li></ul>
-          <label class="check"><input type="checkbox" name="ai_consent" checked><span data-i18n="ai.consent">Je souhaite ce traitement et j’accepte que mon manuscrit soit transmis, à cette seule fin, aux services d’IA Anthropic (Claude) et Manus. Sans cette case, seule notre équipe lira mon manuscrit.</span></label>
-          <p class="fine" data-i18n="ai.formats">Correction automatique pour les fichiers DOCX et PDF texte ; les autres formats sont traités par l’équipe.</p>
-        </fieldset>
         <label class="check"><input type="checkbox" name="consent" required><span><span data-i18n="f.consent">J’accepte que mes données soient utilisées pour traiter ma demande, conformément à la politique de confidentialité.</span> <a href="confidentialite.html" data-i18n="foot.privacy">Confidentialité</a></span></label>
         <button class="btn btn-gold" type="submit" data-i18n="m.send">Envoyer mon manuscrit</button>
         <p class="form-status" role="status" aria-live="polite"></p>
@@ -125,11 +120,11 @@
   </footer>
 
   <dialog class="dlg" id="dlg" aria-labelledby="dlgTitle"><button type="button" class="dlg-x" data-close><span class="sr" data-i18n="dlg.close">Fermer</span>×</button><div class="dlg-body" id="dlgBody"></div></dialog>
-  <script src="data/catalog.js?v=7"></script>
-  <script src="i18n.js?v=7"></script>
-  <script src="content.js?v=7"></script>
-  <script src="ui.js?v=7"></script>
-  <script src="motion.js?v=7"></script>
-  <script src="forms.js?v=7"></script>
+  <script src="data/catalog.js?v=8"></script>
+  <script src="i18n.js?v=8"></script>
+  <script src="content.js?v=8"></script>
+  <script src="ui.js?v=8"></script>
+  <script src="motion.js?v=8"></script>
+  <script src="forms.js?v=8"></script>
 </body>
 </html>

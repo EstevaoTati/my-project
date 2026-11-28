@@ -1,0 +1,26 @@
+/* LES ÉLITES — institutional skin, loaded last on every page.
+ * Founder decision 2026-11-28: administrative typography (Public Sans,
+ * upright), blue and white instead of gold. Colours live in the tokens in
+ * styles.css; this file only re-tunes type for a sans-serif family. */
+html:root body { font-family: var(--f-ui); font-feature-settings: "kern", "tnum"; }
+*, *::before, *::after { font-style: normal !important; }
+
+/* Display sizes: Public Sans is wider and darker than the old serif. */
+.display { font-weight: 700; font-size: clamp(36px, 6.6vw, 92px); letter-spacing: .01em; line-height: .98; text-transform: uppercase; }
+.display span { letter-spacing: .32em; text-indent: .32em; font-weight: 600; }
+.title { font-weight: 700; font-size: clamp(28px, 3.6vw, 50px); letter-spacing: -.005em; line-height: 1.12; }
+.title em, .ask { color: var(--gold-hi); }
+.brand-word { font-weight: 700; font-size: 16px; letter-spacing: .12em; }
+.hall-words span { font-weight: 700; font-size: clamp(22px, 3.4vw, 54px); letter-spacing: .12em; }
+.hero-quote, .big-quote, .panel-final .line, .quote, .panel .quote, .dlg .subt, .orig, .foot-motto { font-weight: 400; }
+.big-quote { font-size: clamp(22px, 2.8vw, 38px); line-height: 1.35; }
+.panel-cta .ask { font-size: 26px; font-weight: 700; }
+h1, h2, h3, h4 { font-family: var(--f-display); font-weight: 700; }
+/* Accent numerals (01, 02 …, roman counters) in the UI face, not italic serif. */
+.axes b, .steps b, .poi b, .pillars li b, .path-line b, .status-track li::before { font-family: var(--f-ui); font-weight: 700; font-size: 15px; }
+.inbox { margin: 14px 0 0; font: 500 15px/1.5 var(--f-ui); color: var(--ivory-2); } .inbox a { color: var(--gold-hi); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; word-break: break-all; }
+/* Hero headline: the letters are split into spans; keep them tight. */
+.display.hero-lines span { letter-spacing: -.005em; text-indent: 0; font-weight: 700; margin: 0; }
+.display.hero-lines { font-size: clamp(36px, 6.2vw, 86px); gap: 0 .28em; text-transform: none; letter-spacing: -.005em; }
+@media (max-width: 720px) { .display.hero-lines { font-size: clamp(32px, 11vw, 56px); } }
+.inbox a { display: inline-block; word-break: normal; overflow-wrap: anywhere; }

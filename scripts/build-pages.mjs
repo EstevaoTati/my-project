@@ -19,7 +19,7 @@ const D = load("data/catalog.js", "LE_DATA");
 const C = load("content.js", "LE_CONTENT");
 const CHECK = process.argv.includes("--check");
 const ORIGIN = D.site.origin.replace(/\/$/, "");
-const V = "v=7";
+const V = "v=8";
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fr = (k) => { const v = C.fr[k]; if (v === undefined) throw new Error("missing content key " + k); return v; };
 // <tag data-i18n="key">French</tag>
@@ -82,11 +82,12 @@ function shell({ title, desc, path, base = "", page, body, image, jsonld, script
   <link rel="apple-touch-icon" href="${base}assets/brand/favicon-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="${base}styles.css?${V}">
   <link rel="stylesheet" href="${base}pages.css?${V}">
   <link rel="stylesheet" href="${base}site.css?${V}">
   <link rel="stylesheet" href="${base}motion.css?${V}">
+  <link rel="stylesheet" href="${base}theme.css?${V}">
   <script>document.documentElement.classList.add('js'${immersive ? "" : ",'page'"});try{localStorage.removeItem('le.classic');localStorage.removeItem('le.motion');if(/[?&]mode=immersi/.test(location.search)){sessionStorage.removeItem('le.classic');sessionStorage.removeItem('le.motion')}${immersive ? "if(sessionStorage.getItem('le.classic')==='1')document.documentElement.classList.add('classic');" : ""}if(sessionStorage.getItem('le.motion')==='off')document.documentElement.classList.add('calm')}catch(e){}</script>${jsonld ? `\n  <script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, "\\u003c")}</script>` : ""}
 </head>
 <body class="${immersive ? "page-home" : "page-sub"}" data-base="${base}">
@@ -170,15 +171,7 @@ const dust = () => `<div class="dust" aria-hidden="true">${Array.from({ length: 
   const shelf = D.books.map((b) => `<li><a href="livres/${b.id}.html">${esc(b.fr.title)}</a> — ${esc(author(b).name)}</li>`).join("");
   const scene = (n) => `<div class="scene s${n}" data-scene="${n}"><div class="paint"></div><img class="poster" data-src="media/scene-0${n}.jpg" alt=""><video muted loop playsinline preload="none" data-src="media/scene-0${n}.mp4" data-src-m="media/scene-0${n}-m.mp4"></video></div>`;
   const pillars = [1, 2, 3, 4].map((i) => `<li data-reveal style="--delay:${i * 0.08}s"><b>0${i}</b><span><strong data-i18n="about.p${i}t">${esc(fr(`about.p${i}t`))}</strong><em data-i18n="about.p${i}">${esc(fr(`about.p${i}`))}</em></span></li>`).join("");
-  const body = `  <nav class="rail" id="rail" data-i18n="ui.progress" data-i18n-attr="aria-label" aria-label="Progression dans la Maison">
-    <a href="#arrivee"><span data-i18n="sc1">Le Parvis des Idées</span></a>
-    <a href="#maison"><span data-i18n="sc2">Le Hall de l’Excellence</span></a>
-    <a href="#bibliotheque"><span data-i18n="sc3">La Grande Bibliothèque</span></a>
-    <a href="#atelier"><span data-i18n="sc4">L’Atelier des Auteurs</span></a>
-    <a href="#observatoire"><span data-i18n="sc5">L’Observatoire des Générations</span></a>
-    <i class="rail-fill" id="railFill"></i>
-  </nav>
-  <div class="exp-tools">
+  const body = `  <div class="exp-tools">
     <button type="button" class="chip" id="classicBtn" data-i18n="ui.skipExp">Passer l’expérience</button>
     <button type="button" class="chip" id="motionBtn" data-i18n="ui.motionOff">Réduire les animations</button>
   </div>
@@ -549,6 +542,7 @@ const contactForm = () => `<form class="form" id="contactForm" data-kind="contac
         <p class="kicker" data-reveal data-i18n="lab.kicker">L’Atelier des Auteurs</p>
         <h1 class="title title-xl" data-split data-i18n="m.title">Soumettre un manuscrit</h1>
         ${T("p", "ct.panelDesc", 'class="lead left" data-reveal style="--delay:.3s"')}
+        <p class="inbox" data-reveal style="--delay:.4s"><span data-i18n="m.inbox">${esc(fr("m.inbox"))}</span> <a href="mailto:${esc(D.site.contact.manuscripts)}">${esc(D.site.contact.manuscripts)}</a></p>
       </div>
     </section>
     <section class="wrap narrow" data-reveal>
@@ -575,13 +569,6 @@ const contactForm = () => `<form class="form" id="contactForm" data-kind="contac
         </div>
         <label><span data-i18n="m.more">Message complémentaire</span><textarea name="message" maxlength="3000" rows="3"></textarea></label>
         <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
-        <fieldset class="ai-box" data-reveal>
-          <legend data-i18n="ai.title">Édition professionnelle assistée par IA</legend>
-          <p data-i18n="ai.desc">Deux agents travaillent dès la réception : un agent éditorial corrige votre manuscrit (orthographe, grammaire, ponctuation, typographie) en respectant votre voix et rédige un rapport ; un agent design conçoit une proposition de couverture. Leur travail est relu par notre équipe éditoriale avant tout retour.</p>
-          <ul class="ai-steps"><li data-i18n="ai.s1">Correction &amp; rapport éditorial (Word)</li><li data-i18n="ai.s2">Couverture : face, couverture complète, 4e de couverture</li><li data-i18n="ai.s3">Transmis à l’équipe Les Élites dès la fin du traitement</li></ul>
-          <label class="check"><input type="checkbox" name="ai_consent" checked><span data-i18n="ai.consent">Je souhaite ce traitement et j’accepte que mon manuscrit soit transmis, à cette seule fin, aux services d’IA Anthropic (Claude) et Manus. Sans cette case, seule notre équipe lira mon manuscrit.</span></label>
-          <p class="fine" data-i18n="ai.formats">Correction automatique pour les fichiers DOCX et PDF texte ; les autres formats sont traités par l’équipe.</p>
-        </fieldset>
         <label class="check"><input type="checkbox" name="consent" required><span><span data-i18n="f.consent">J’accepte que mes données soient utilisées pour traiter ma demande, conformément à la politique de confidentialité.</span> <a href="confidentialite.html" data-i18n="foot.privacy">Confidentialité</a></span></label>
         <button class="btn btn-gold" type="submit" data-i18n="m.send">Envoyer mon manuscrit</button>
         <p class="form-status" role="status" aria-live="polite"></p>
@@ -603,7 +590,7 @@ const contactForm = () => `<form class="form" id="contactForm" data-kind="contac
     <h2>Ce que nous collectons</h2><p>Uniquement ce que vous saisissez dans nos formulaires : nom, adresse email, téléphone (facultatif), pays, votre message et, pour une soumission, les informations sur le manuscrit et le fichier joint.</p>
     <h2>Pourquoi</h2><p>Pour répondre à votre demande (réponse sous 5 jours ouvrables) et, pour un manuscrit, pour l’évaluer. Rien n’est revendu ni utilisé à des fins publicitaires.</p>
     <h2>Où et comment</h2><p>Les données sont stockées dans une base de données et un espace de stockage privés, accessibles uniquement à l’équipe éditoriale autorisée. Les manuscrits ne sont jamais publics. Votre adresse IP n’est pas conservée : seule une empreinte irréversible sert à limiter les envois abusifs.</p>
-    <h2>Agents d’IA (sur votre accord)</h2><p>Si vous cochez la case dédiée lors d’une soumission de manuscrit, votre manuscrit et ses informations (titre, nom d’auteur, genre, langue, résumé) sont transmis à Anthropic (modèle Claude, correction éditoriale) et à Manus (conception de couverture), uniquement pour produire ces propositions. Les résultats sont envoyés à l’équipe éditoriale de LES ÉLITES, jamais publiés. Sans cette case, aucun service d’IA ne reçoit votre texte.</p>
+    <h2>Outils d’IA</h2><p>Pour préparer le travail de notre équipe éditoriale, un manuscrit soumis et ses informations (titre, nom d’auteur, genre, langue, résumé) sont traités par des outils d’intelligence artificielle : Anthropic (modèle Claude, pré-correction) et Manus (proposition de couverture). Ces propositions sont réservées à l’équipe de LES ÉLITES, qui les relit ; elles ne sont jamais publiées ni utilisées à d’autres fins. Vous pouvez demander qu’aucun outil d’IA ne traite votre manuscrit en nous écrivant avant ou après votre envoi.</p>
     <h2>Combien de temps</h2><p>Le temps nécessaire au traitement de votre demande ou à l’évaluation de votre manuscrit. Vous pouvez demander la suppression de vos données à tout moment.</p>
     <h2>Vos droits</h2><p>Accès, rectification, suppression : écrivez à <a href="mailto:${esc(c.email)}">${esc(c.email)}</a> ou via la <a href="contact.html">page contact</a>.</p>
     <p class="fine">Ce site n’utilise ni cookie publicitaire ni outil de suivi. Vos préférences d’affichage (langue, animations) restent dans votre navigateur.</p>

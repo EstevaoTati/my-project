@@ -69,9 +69,11 @@ python3 -m http.server 8080           # local preview (forms answer 501 locally)
 
 ## AI agents on submitted manuscripts
 
-When an author ticks the (pre-checked, clearly worded) AI box and the upload
-completes, two agents start on their own, and **one e-mail** reaches
-`leselitespublishinghouse@gmail.com` when both are finished:
+When a manuscript upload completes, the house receives it by e-mail at once
+(file attached ≤ 15 MB), and two agents start on their own; **one more
+e-mail** reaches `leselitespublishinghouse@gmail.com` when both are finished.
+The form shows no AI box (founder decision); the privacy notice discloses the
+processing and an explicit opt-out is honoured:
 
 | Agent | Engine | Delivers |
 |---|---|---|

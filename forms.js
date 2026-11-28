@@ -66,7 +66,8 @@
   // Static host fallback: hand the message to the visitor's mail client.
   function mailFallback(form, data) {
     const C = (window.LE_DATA && window.LE_DATA.site.contact) || {};
-    if (!C.email) return say(form, 'f.off', null, 'bad');
+    const to = data.kind === 'manuscript' ? (C.manuscripts || C.email) : C.email;
+    if (!to) return say(form, 'f.off', null, 'bad');
     const typeSel = form.querySelector('[name=type]');
     const typeLabel = typeSel ? typeSel.options[typeSel.selectedIndex].text : '';
     const subject = data.kind === 'manuscript' ? `[Manuscrit] ${data.title || ''}` : `[${typeLabel || 'Contact'}] ${data.subject || ''}`;
@@ -77,10 +78,10 @@
       '', data.summary || '', data.message || '',
       data.kind === 'manuscript' ? `\n(${t('m.attach')})` : '',
     ].filter((x, i) => x !== '' || i === 6);
-    const href = `mailto:${C.email}?subject=${encodeURIComponent(subject.trim())}&body=${encodeURIComponent(lines.join('\n'))}`;
+    const href = `mailto:${to}?subject=${encodeURIComponent(subject.trim())}&body=${encodeURIComponent(lines.join('\n'))}`;
     const st = form.querySelector('.form-status');
     st.className = 'form-status ok';
-    st.innerHTML = `${t('f.mailOpen')} <a href="${href}">${C.email}</a>`;
+    st.innerHTML = `${t('f.mailOpen')} <a href="${href}">${to}</a>`;
     location.href = href;
   }
   function busy(form, on) {
@@ -115,7 +116,7 @@
         const done = await post({ kind: 'manuscript-done', ref: r.ref, claim: r.claim });
         if (!done.ok) return say(form, 'f.err', null, 'bad');
         form.reset();
-        say(form, done.agents === 'started' ? 'm.okAgents' : 'm.ok', { ref: r.ref }, 'ok');
+        say(form, 'm.ok', { ref: r.ref }, 'ok');
         try { localStorage.setItem('le.lastRef', r.ref); } catch (e2) {}
       } catch (err) {
         say(form, 'f.err', null, 'bad');

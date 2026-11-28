@@ -18,6 +18,8 @@
       founded: 2025,
       contact: {
         email: 'estevaomacumba@gmail.com',
+        // Founder decision 2026-11-28: every submitted manuscript goes here.
+        manuscripts: 'leselitespublishinghouse@gmail.com',
         phone: '+1 706 572 5957',
         phoneHref: 'tel:+17065725957',
         address: 'Seattle, WA, USA',

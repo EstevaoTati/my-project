@@ -19,6 +19,11 @@ esbuild) + Supabase (Postgres + private Storage). Netlify site = repo root.
   `docs/decisions/2026-11-28-les-elites-contemporary-direction.md`.
   The founder's reference images beat the written brief when they conflict;
   flag the conflict first.
+- **Look: blue & white, Public Sans (administrative), upright only, no gold,
+  no scroll-progress rail** — `theme.css` loads last;
+  `docs/decisions/2026-11-28-les-elites-blue-white-and-house-inbox.md`.
+- **Every manuscript is e-mailed to leselitespublishinghouse@gmail.com** on
+  receipt (file attached ≤ 15 MB, 7-day link, Reply → author).
 - **Immersive by default, every visit.** Classic / reduce-motion opt-outs last
   for the tab only; the OS reduced-motion setting keeps the footage (only
   parallax/smoothing drop). Scene videos play continuously (boomerang loops)
@@ -33,7 +38,8 @@ esbuild) + Supabase (Postgres + private Storage). Netlify site = repo root.
 - **Never ask a video model to draw lettering**; Higgsfield clips are fetched
   and encoded by the manual `les-elites-media` workflow (the CDN is not
   reachable from the Claude sandbox) — `docs/higgsfield-production.md`.
-- **AI agents on manuscripts** (author consent required): Claude edits
+- **AI agents on manuscripts** (run on every manuscript; no AI box on the
+  form by founder decision; the privacy notice discloses it, opt-out honoured): Claude edits
   (`ai-agents-background.mjs`, chunked, self-chaining), Manus designs the cover
   (`ai-agents-poll.mjs`, scheduled), one e-mail via Resend to
   leselitespublishinghouse@gmail.com. Genspark has no verifiable API docs; no

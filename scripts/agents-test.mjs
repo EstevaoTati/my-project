@@ -19,7 +19,7 @@ const ok = (c, m) => { console.log((c ? "  ✓ " : "  ✗ ") + m); if (!c) faile
 // ------------------------------------------------------------------ fake world
 const tables = { manuscript_submissions: [], submission_events: [], ai_jobs: [], contact_messages: [] };
 const storage = new Map(); // "bucket/path" -> Buffer
-const calls = { anthropic: [], manus: [], emails: [], kicks: 0 };
+const calls = { anthropic: [], manus: [], emails: [], received: [], kicks: 0 };
 let manusPolls = 0;
 
 function filterRows(rows, qs) {
@@ -83,7 +83,7 @@ const server = http.createServer(async (req, res) => {
   if (p === "/files/cover.png") return send(res, 200, Buffer.from("\x89PNG fake cover"), "image/png");
   if (p === "/files/back.txt") return send(res, 200, "Texte de 4e de couverture.", "text/plain");
   // ---- Resend
-  if (p === "/emails") { calls.emails.push({ auth: req.headers.authorization, body: JSON.parse(body) }); return send(res, 200, { id: "email_1" }); }
+  if (p === "/emails") { const e = JSON.parse(body); (/Agents IA/.test(e.subject) ? calls.emails : calls.received).push({ auth: req.headers.authorization, body: e }); return send(res, 200, { id: "email_1" }); }
   // ---- our own functions (kick → background worker, async like Netlify)
   if (p === "/.netlify/functions/ai-agents-background") {
     calls.kicks++;
@@ -116,7 +116,7 @@ const paras = Array.from({ length: 40 }, (_, i) => `Chapitre ${i + 1}. ` + "La f
 const docx = Buffer.from(await Packer.toBuffer(new Document({ sections: [{ children: paras.map((t) => new Paragraph(t)) }] })));
 
 const post = (body) => submit(new Request(BASE + "/api/submit", { method: "POST", headers: { "content-type": "application/json", host: new URL(BASE).host, "x-nf-client-connection-ip": "1.2.3.4" }, body: JSON.stringify(body) })).then(async (r) => ({ status: r.status, ...(await r.json()) }));
-const form = { kind: "manuscript", name: "Auteur Test", email: "auteur@example.com", country: "France", title: "Le Livre Témoin", genre: "Foi & Inspiration", language: "Français", summary: "Un essai sur la foi et l'intelligence.", length: "4000 mots", consent: true, ai_consent: true, file: { name: "livre.docx", size: docx.length, type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" } };
+const form = { kind: "manuscript", name: "Auteur Test", email: "auteur@example.com", country: "France", title: "Le Livre Témoin", genre: "Foi & Inspiration", language: "Français", summary: "Un essai sur la foi et l'intelligence.", length: "4000 mots", consent: true, file: { name: "livre.docx", size: docx.length, type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" } };
 
 console.log("submission → agents start");
 const r1 = await post(form);
@@ -125,7 +125,14 @@ const up = await fetch(r1.upload.url, { method: "PUT", headers: { "content-type"
 ok(up.ok, "file uploaded straight to (fake) private storage");
 const r2 = await post({ kind: "manuscript-done", ref: r1.ref, claim: r1.claim });
 ok(r2.ok && r2.agents === "started", `manuscript-done → agents ${r2.agents}`);
-ok(tables.manuscript_submissions[0].ai_consent === true, "consent stored on the submission");
+ok(tables.manuscript_submissions[0].ai_consent === true, "agents run by default (form has no AI box)");
+
+console.log("submission e-mail to the house");
+const rec = calls.received[0]?.body || {};
+ok(calls.received.length === 1 && rec.to?.[0] === "leselitespublishinghouse@gmail.com", "manuscript e-mailed to leselitespublishinghouse@gmail.com at once");
+ok(rec.reply_to === "auteur@example.com", "Reply goes to the author");
+ok(rec.attachments?.[0]?.filename === "livre.docx" && Buffer.from(rec.attachments[0].content, "base64").equals(docx), "the manuscript file itself is attached");
+ok(/Le Livre Témoin/.test(rec.subject) && /lien privé, 7 jours/.test(rec.text) && /Agents IA : lancés/.test(rec.text), "subject names the book; private link; agents status");
 
 console.log("design agent (Manus)");
 ok(await until(() => calls.manus.some((c) => c.path === "/v2/task.create")), "Manus task created");
@@ -165,12 +172,13 @@ ok(/Le Livre Témoin/.test(mail.subject) && /Ouvrir la tâche dans Manus/.test(m
 await poll();
 ok(calls.emails.length === 1, "a later poll does not send it twice");
 
-console.log("no consent → no AI");
+console.log("explicit opt-out → no AI");
 const before = { a: calls.anthropic.length, m: calls.manus.length };
 const r3 = await post({ ...form, email: "autre@example.com", ai_consent: false });
 await fetch(r3.upload.url, { method: "PUT", body: docx });
 const r4 = await post({ kind: "manuscript-done", ref: r3.ref, claim: r3.claim });
 await new Promise((r) => setTimeout(r, 300));
+ok(calls.received.length === 2 && /non demandés/.test(calls.received[1].body.text), "without consent the manuscript is still e-mailed to the house");
 ok(r4.agents === "not_requested" && calls.anthropic.length === before.a && calls.manus.length === before.m && tables.ai_jobs.length === 1, "manuscript received, no data sent to any AI service");
 
 server.close();

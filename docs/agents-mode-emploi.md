@@ -23,22 +23,22 @@ Deux écarts assumés (voir `docs/decisions/2026-11-28-les-elites-ai-agents.md`)
 ## Fonctionnement, côté auteur
 
 1. Page **Manuscrit** : l'auteur remplit le formulaire et joint son fichier
-   (DOCX recommandé, ou PDF).
-2. La case « Édition professionnelle assistée par IA » est cochée par défaut ;
-   l'auteur peut la décocher. Sans elle, le manuscrit est reçu normalement et
-   **rien n'est envoyé à une IA**.
-3. Après l'envoi, un message confirme la réception et le lancement de
-   l'analyse.
+   (DOCX recommandé, ou PDF, 20 Mo maximum).
+2. Il envoie. Le site lui confirme la réception avec sa référence (MS-…).
+   **Aucune mention des agents sur le formulaire** (décision du fondateur) ;
+   la politique de confidentialité, acceptée par la case obligatoire, indique
+   l'usage d'outils d'IA. Un auteur qui refuse l'écrit à la maison : son
+   manuscrit est alors traité sans IA.
 
 ## Fonctionnement, côté maison d'édition
 
 | Étape | Ce qui se passe | Durée indicative |
 |---|---|---|
-| 1 | Le manuscrit est stocké dans un espace privé (Supabase) | instantané |
+| 1 | Le manuscrit est stocké dans un espace privé (Supabase) **et envoyé immédiatement par e-mail** à leselitespublishinghouse@gmail.com (fichier en pièce jointe jusqu'à 15 Mo, lien privé 7 jours ; « Répondre » écrit à l'auteur) | instantané |
 | 2 | **Agent d'édition (Claude)** : il lit le texte et le corrige morceau par morceau (orthographe, grammaire, ponctuation, style, cohérence) sans réécrire la voix de l'auteur | 10 à 60 min selon la longueur |
 | 3 | **Agent de couverture (Manus)** : il reçoit le manuscrit et le logo de la maison, et crée la couverture | 20 min à quelques heures |
 | 4 | Le site vérifie toutes les 10 minutes si Manus a terminé et récupère les fichiers | automatique |
-| 5 | Quand **les deux** ont fini : **un seul e-mail** à leselitespublishinghouse@gmail.com | automatique |
+| 5 | Quand **les deux** ont fini : **un second e-mail** avec tout leur travail | automatique |
 
 ### Ce que contient l'e-mail
 
