@@ -122,40 +122,38 @@ a:hover { color: var(--ivory); }
 /* Painted architecture — layer 3, always underneath. Pure CSS, so the House
  * is still a place when a video or poster is missing. */
 .paint { background: var(--ink); }
-.s1 .paint { /* neoclassical stone facade at dusk, glowing arched windows */
+.s1 .paint { /* dark stone headquarters at blue hour, glowing glass, reflecting pool */
   background:
-    radial-gradient(ellipse 9% 20% at 50% 62%, rgba(255,196,110,.85), rgba(255,170,80,.2) 70%, transparent 80%),
-    radial-gradient(ellipse 5% 12% at 28% 48%, rgba(255,190,100,.6), transparent 75%),
-    radial-gradient(ellipse 5% 12% at 72% 48%, rgba(255,190,100,.6), transparent 75%),
-    repeating-linear-gradient(90deg, transparent 0 7%, rgba(60,44,28,.35) 7% 7.6%),
-    linear-gradient(#141a2e 0%, #26283a 30%, #6b5638 30.2%, #4d3d28 74%, #2a2219 74.2%, #15110d);
+    radial-gradient(ellipse 14% 22% at 50% 52%, rgba(255,200,120,.85), rgba(255,170,80,.18) 70%, transparent 80%),
+    linear-gradient(180deg, transparent 0 66%, rgba(255,190,110,.18) 66% 70%, transparent 70%),
+    repeating-linear-gradient(90deg, transparent 0 11%, rgba(150,110,60,.45) 11% 11.4%),
+    linear-gradient(#0d1424 0%, #1b2438 34%, #2a2a2e 34.2%, #1d1d21 66%, #0f1a26 66.2%, #090d14);
 }
-.s2 .paint { /* grand hall: chandelier glow, two levels of walnut */
+.s2 .paint { /* double-height hall: stone piers, spotlit bronze sculpture */
   background:
-    radial-gradient(ellipse 12% 16% at 50% 22%, rgba(255,214,140,.75), rgba(255,180,90,.15) 65%, transparent 75%),
-    radial-gradient(ellipse 22% 30% at 50% 70%, rgba(170,40,30,.35), transparent 70%),
-    repeating-linear-gradient(180deg, transparent 0 46px, rgba(90,60,30,.6) 46px 49px),
-    repeating-linear-gradient(90deg, #3a2414 0 8px, #5a3a1e 8px 13px, #2a190e 13px 19px, #6b4724 19px 23px);
+    radial-gradient(ellipse 9% 14% at 50% 58%, rgba(205,150,80,.75), rgba(160,110,50,.15) 70%, transparent 80%),
+    radial-gradient(ellipse 30% 40% at 50% 10%, rgba(255,214,150,.22), transparent 70%),
+    repeating-linear-gradient(90deg, #1a1a1d 0 9%, #2b2a2c 9% 10%, #141416 10% 19%),
+    linear-gradient(#141416, #0c0c0e);
 }
-.s3 .paint { /* reading room: shelves, rolling ladder, rug */
+.s3 .paint { /* contemporary library: dark wood shelves, bronze frames, spotlights */
   background:
-    linear-gradient(90deg, transparent 0 48.6%, rgba(160,110,60,.9) 48.6% 49.2%, transparent 49.2% 50.8%, rgba(160,110,60,.9) 50.8% 51.4%, transparent 51.4%),
-    radial-gradient(ellipse 34% 12% at 50% 88%, rgba(150,60,40,.7), transparent 75%),
-    repeating-linear-gradient(180deg, transparent 0 54px, rgba(70,45,22,.85) 54px 58px),
-    repeating-linear-gradient(90deg, #6b2a20 0 7px, #1f3a5a 7px 12px, #8a6a3a 12px 18px, #2a4a30 18px 22px, #4a2a18 22px 28px);
+    radial-gradient(ellipse 6% 30% at 30% 30%, rgba(255,214,150,.35), transparent 75%),
+    radial-gradient(ellipse 6% 30% at 70% 30%, rgba(255,214,150,.35), transparent 75%),
+    repeating-linear-gradient(180deg, transparent 0 52px, rgba(150,110,60,.55) 52px 54px),
+    repeating-linear-gradient(90deg, #2a1e16 0 6px, #3a2c20 6px 11px, #1c1612 11px 17px, #46342a 17px 21px);
 }
-.s4 .paint { /* study desk under a banker's lamp */
+.s4 .paint { /* editorial desk, warm directional light, bronze accents */
   background:
     radial-gradient(ellipse 30% 26% at 46% 52%, rgba(255,220,150,.45), transparent 70%),
-    radial-gradient(ellipse 8% 5% at 62% 38%, rgba(60,140,80,.7), transparent 75%),
-    linear-gradient(#1c140e 0 56%, #4a2e18 56% 57%, #5e3c1f 57%, #2a1a0e);
+    radial-gradient(ellipse 6% 4% at 64% 46%, rgba(190,140,70,.6), transparent 75%),
+    linear-gradient(#121214 0 56%, #2a2420 56% 57%, #1e1a17 57%, #0e0c0b);
 }
-.s5 .paint { /* top-floor reading room, arched windows at sunrise */
+.s5 .paint { /* observatory: floor-to-ceiling glass wall over the city at sunrise */
   background:
-    radial-gradient(ellipse 12% 30% at 30% 42%, rgba(255,214,150,.85), transparent 72%),
-    radial-gradient(ellipse 12% 30% at 50% 40%, rgba(255,220,160,.95), transparent 72%),
-    radial-gradient(ellipse 12% 30% at 70% 42%, rgba(255,214,150,.85), transparent 72%),
-    linear-gradient(#1e140c 0 70%, #6b2a20 70% 71%, #3a2414);
+    linear-gradient(90deg, transparent 0 24.6%, rgba(20,20,22,.9) 24.6% 25.4%, transparent 25.4% 49.6%, rgba(20,20,22,.9) 49.6% 50.4%, transparent 50.4% 74.6%, rgba(20,20,22,.9) 74.6% 75.4%, transparent 75.4%),
+    radial-gradient(ellipse 50% 30% at 50% 62%, rgba(255,200,130,.75), transparent 75%),
+    linear-gradient(#2a3550 0%, #c78a52 58%, #2a2a2e 72%, #121214);
 }
 
 /* ---------- chapters ---------- */
