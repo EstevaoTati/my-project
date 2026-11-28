@@ -575,6 +575,13 @@ const contactForm = () => `<form class="form" id="contactForm" data-kind="contac
         </div>
         <label><span data-i18n="m.more">Message complémentaire</span><textarea name="message" maxlength="3000" rows="3"></textarea></label>
         <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+        <fieldset class="ai-box" data-reveal>
+          <legend data-i18n="ai.title">Édition professionnelle assistée par IA</legend>
+          <p data-i18n="ai.desc">Deux agents travaillent dès la réception : un agent éditorial corrige votre manuscrit (orthographe, grammaire, ponctuation, typographie) en respectant votre voix et rédige un rapport ; un agent design conçoit une proposition de couverture. Leur travail est relu par notre équipe éditoriale avant tout retour.</p>
+          <ul class="ai-steps"><li data-i18n="ai.s1">Correction &amp; rapport éditorial (Word)</li><li data-i18n="ai.s2">Couverture : face, couverture complète, 4e de couverture</li><li data-i18n="ai.s3">Transmis à l’équipe Les Élites dès la fin du traitement</li></ul>
+          <label class="check"><input type="checkbox" name="ai_consent" checked><span data-i18n="ai.consent">Je souhaite ce traitement et j’accepte que mon manuscrit soit transmis, à cette seule fin, aux services d’IA Anthropic (Claude) et Manus. Sans cette case, seule notre équipe lira mon manuscrit.</span></label>
+          <p class="fine" data-i18n="ai.formats">Correction automatique pour les fichiers DOCX et PDF texte ; les autres formats sont traités par l’équipe.</p>
+        </fieldset>
         <label class="check"><input type="checkbox" name="consent" required><span><span data-i18n="f.consent">J’accepte que mes données soient utilisées pour traiter ma demande, conformément à la politique de confidentialité.</span> <a href="confidentialite.html" data-i18n="foot.privacy">Confidentialité</a></span></label>
         <button class="btn btn-gold" type="submit" data-i18n="m.send">Envoyer mon manuscrit</button>
         <p class="form-status" role="status" aria-live="polite"></p>
@@ -596,6 +603,7 @@ const contactForm = () => `<form class="form" id="contactForm" data-kind="contac
     <h2>Ce que nous collectons</h2><p>Uniquement ce que vous saisissez dans nos formulaires : nom, adresse email, téléphone (facultatif), pays, votre message et, pour une soumission, les informations sur le manuscrit et le fichier joint.</p>
     <h2>Pourquoi</h2><p>Pour répondre à votre demande (réponse sous 5 jours ouvrables) et, pour un manuscrit, pour l’évaluer. Rien n’est revendu ni utilisé à des fins publicitaires.</p>
     <h2>Où et comment</h2><p>Les données sont stockées dans une base de données et un espace de stockage privés, accessibles uniquement à l’équipe éditoriale autorisée. Les manuscrits ne sont jamais publics. Votre adresse IP n’est pas conservée : seule une empreinte irréversible sert à limiter les envois abusifs.</p>
+    <h2>Agents d’IA (sur votre accord)</h2><p>Si vous cochez la case dédiée lors d’une soumission de manuscrit, votre manuscrit et ses informations (titre, nom d’auteur, genre, langue, résumé) sont transmis à Anthropic (modèle Claude, correction éditoriale) et à Manus (conception de couverture), uniquement pour produire ces propositions. Les résultats sont envoyés à l’équipe éditoriale de LES ÉLITES, jamais publiés. Sans cette case, aucun service d’IA ne reçoit votre texte.</p>
     <h2>Combien de temps</h2><p>Le temps nécessaire au traitement de votre demande ou à l’évaluation de votre manuscrit. Vous pouvez demander la suppression de vos données à tout moment.</p>
     <h2>Vos droits</h2><p>Accès, rectification, suppression : écrivez à <a href="mailto:${esc(c.email)}">${esc(c.email)}</a> ou via la <a href="contact.html">page contact</a>.</p>
     <p class="fine">Ce site n’utilise ni cookie publicitaire ni outil de suivi. Vos préférences d’affichage (langue, animations) restent dans votre navigateur.</p>

@@ -87,6 +87,13 @@
         </div>
         <label><span data-i18n="m.more">Message complémentaire</span><textarea name="message" maxlength="3000" rows="3"></textarea></label>
         <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+        <fieldset class="ai-box" data-reveal>
+          <legend data-i18n="ai.title">Édition professionnelle assistée par IA</legend>
+          <p data-i18n="ai.desc">Deux agents travaillent dès la réception : un agent éditorial corrige votre manuscrit (orthographe, grammaire, ponctuation, typographie) en respectant votre voix et rédige un rapport ; un agent design conçoit une proposition de couverture. Leur travail est relu par notre équipe éditoriale avant tout retour.</p>
+          <ul class="ai-steps"><li data-i18n="ai.s1">Correction &amp; rapport éditorial (Word)</li><li data-i18n="ai.s2">Couverture : face, couverture complète, 4e de couverture</li><li data-i18n="ai.s3">Transmis à l’équipe Les Élites dès la fin du traitement</li></ul>
+          <label class="check"><input type="checkbox" name="ai_consent" checked><span data-i18n="ai.consent">Je souhaite ce traitement et j’accepte que mon manuscrit soit transmis, à cette seule fin, aux services d’IA Anthropic (Claude) et Manus. Sans cette case, seule notre équipe lira mon manuscrit.</span></label>
+          <p class="fine" data-i18n="ai.formats">Correction automatique pour les fichiers DOCX et PDF texte ; les autres formats sont traités par l’équipe.</p>
+        </fieldset>
         <label class="check"><input type="checkbox" name="consent" required><span><span data-i18n="f.consent">J’accepte que mes données soient utilisées pour traiter ma demande, conformément à la politique de confidentialité.</span> <a href="confidentialite.html" data-i18n="foot.privacy">Confidentialité</a></span></label>
         <button class="btn btn-gold" type="submit" data-i18n="m.send">Envoyer mon manuscrit</button>
         <p class="form-status" role="status" aria-live="polite"></p>

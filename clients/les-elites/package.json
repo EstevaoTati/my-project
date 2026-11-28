@@ -2,10 +2,17 @@
   "name": "les-elites-publishing-house",
   "private": true,
   "type": "module",
-  "description": "Static site + one Netlify function. No runtime dependencies.",
+  "description": "Static site + Netlify functions. Runtime deps are bundled into the functions only.",
   "scripts": {
     "pages": "node scripts/build-pages.mjs",
     "check": "node scripts/build-pages.mjs --check && node --check netlify/functions/submit.mjs",
     "test": "node scripts/smoke-test.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "zod": "^4.6.7",
+    "mammoth": "^1.13.0",
+    "unpdf": "^2.2.3",
+    "docx": "^9.16.1"
   }
 }

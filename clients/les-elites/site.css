@@ -182,3 +182,9 @@ html.js:not(.classic) .pin { padding-top: calc(var(--nav-h) + var(--topbar) + 12
 .panel-side .title { font-size: clamp(30px, 3.2vw, 48px); }
 /* 3. Leave room for the marquee band under the "À propos" panel. */
 .panel-wide { max-height: calc(100svh - var(--nav-h) - var(--topbar) - 210px); align-self: start; margin-top: 8px; }
+
+/* AI agents box on the manuscript form */
+.ai-box { border: 1px solid rgba(199,166,107,.4); background: linear-gradient(135deg, rgba(31,50,144,.22), rgba(16,17,20,.3)); padding: 22px 24px; margin: 6px 0; display: grid; gap: 10px; }
+.ai-box legend { padding: 0 8px; font: 700 11px/1 var(--f-ui); letter-spacing: .2em; text-transform: uppercase; color: var(--gold-hi); }
+.ai-box p { margin: 0; color: var(--ivory-2); font: 400 15px/1.6 var(--f-ui); text-transform: none; letter-spacing: 0; }
+.ai-steps { margin: 0; padding: 0 0 0 18px; color: var(--ivory); font: 500 14px/1.8 var(--f-ui); text-transform: none; letter-spacing: 0; }
