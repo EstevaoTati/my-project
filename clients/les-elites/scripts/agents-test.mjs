@@ -21,6 +21,7 @@ const tables = { manuscript_submissions: [], submission_events: [], ai_jobs: [],
 const storage = new Map(); // "bucket/path" -> Buffer
 const calls = { anthropic: [], manus: [], emails: [], received: [], kicks: 0 };
 let manusPolls = 0;
+const keyViolations = [];
 
 function filterRows(rows, qs) {
   return rows.filter((r) => [...qs].every(([k, v]) => {
@@ -39,6 +40,10 @@ let BASE; // set when listening
 let handlers = {};
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, "http://x"); const p = u.pathname; const body = await readBody(req);
+  // Supabase's new secret keys are accepted in the apikey header ONLY.
+  if (/^\/(rest|storage)\/v1\//.test(p) && !/\/(upload\/sign|public-signed)\//.test(p)) {
+    if (req.headers.apikey !== "sb_secret_testkey" || req.headers.authorization) keyViolations.push(`${req.method} ${p}`);
+  }
   // ---- Supabase REST
   let m = /^\/rest\/v1\/(\w+)$/.exec(p);
   if (m) {
@@ -98,7 +103,7 @@ await new Promise((r) => server.listen(0, "127.0.0.1", r));
 BASE = `http://127.0.0.1:${server.address().port}`;
 
 Object.assign(process.env, {
-  SUPABASE_URL: BASE, SUPABASE_SERVICE_KEY: "service", ANTHROPIC_API_KEY: "test-key", ANTHROPIC_BASE_URL: BASE,
+  SUPABASE_URL: BASE, SUPABASE_SERVICE_KEY: "sb_secret_testkey", ANTHROPIC_API_KEY: "test-key", ANTHROPIC_BASE_URL: BASE,
   MANUS_API_KEY: "manus-test", MANUS_API_BASE: BASE, RESEND_API_KEY: "re_test", RESEND_API_BASE: BASE,
   AGENTS_SECRET: "x".repeat(40), URL: BASE, AGENTS_CHUNK_WORDS: "1200", AGENTS_CONCURRENCY: "2",
   AGENTS_BUDGET_MS: "1", // force the worker to hand over after its first chunks: tests continuation
@@ -196,6 +201,7 @@ await new Promise((r) => setTimeout(r, 300));
 ok(calls.received.length === 2 && /non demandés/.test(calls.received[1].body.text), "without consent the manuscript is still e-mailed to the house");
 ok(r4.agents === "not_requested" && calls.anthropic.length === before.a && calls.manus.length === before.m && tables.ai_jobs.length === 1, "manuscript received, no data sent to any AI service");
 
+ok(keyViolations.length === 0, "Supabase secret key sent in apikey only, never as Bearer" + (keyViolations.length ? ` (${keyViolations.slice(0, 3).join(", ")})` : ""));
 server.close();
 console.log(failed ? `\n${failed} check(s) FAILED` : "\nall agent checks passed");
 process.exit(failed ? 1 : 0);

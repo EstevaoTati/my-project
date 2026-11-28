@@ -39,6 +39,10 @@ const json = (status, body) =>
   });
 
 const env = (k, d = "") => process.env[k] || d;
+// Supabase keys: the new secret key (sb_secret_…) goes in the apikey header
+// ONLY — sent as a Bearer token it is rejected ("Invalid JWT"). The legacy
+// service_role key is a JWT and also needs Authorization (works to end-2026).
+const bearer = (key) => (/^eyJ/.test(key) ? { authorization: `Bearer ${key}` } : {});
 const configured = () => Boolean(env("SUPABASE_URL") && env("SUPABASE_SERVICE_KEY"));
 const sb = () => env("SUPABASE_URL").replace(/\/+$/, "");
 const sha = (s) => createHash("sha256").update(String(s)).digest("hex");
@@ -50,7 +54,7 @@ async function supa(path, { method = "GET", body, prefer, raw } = {}) {
   try {
     const res = await fetch(sb() + path, {
       method,
-      headers: { apikey: key, authorization: `Bearer ${key}`, "content-type": "application/json", ...(prefer ? { prefer } : {}) },
+      headers: { apikey: key, ...bearer(key), "content-type": "application/json", ...(prefer ? { prefer } : {}) },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: ctl.signal,
     });

@@ -18,6 +18,10 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 
+// Supabase keys: the new secret key (sb_secret_…) goes in the apikey header
+// ONLY — sent as a Bearer token it is rejected ("Invalid JWT"). The legacy
+// service_role key is a JWT and also needs Authorization (works to end-2026).
+const bearer = (key) => (/^eyJ/.test(key) ? { authorization: `Bearer ${key}` } : {});
 export const env = (k, d = "") => process.env[k] || d;
 const MANUSCRIPTS = "manuscripts";
 const OUT = "ai-deliverables";
@@ -36,7 +40,7 @@ async function supa(path, { method = "GET", body, prefer, raw, headers = {}, tim
     const isBytes = body instanceof Uint8Array || Buffer.isBuffer(body);
     const res = await fetch(sb() + path, {
       method, signal: ctl.signal,
-      headers: { apikey: key, authorization: `Bearer ${key}`, ...(isBytes ? {} : { "content-type": "application/json" }), ...(prefer ? { prefer } : {}), ...headers },
+      headers: { apikey: key, ...bearer(key), ...(isBytes ? {} : { "content-type": "application/json" }), ...(prefer ? { prefer } : {}), ...headers },
       body: body === undefined ? undefined : isBytes ? body : JSON.stringify(body),
     });
     if (raw) return res;
