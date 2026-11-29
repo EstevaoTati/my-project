@@ -190,7 +190,8 @@
   if (!dict[lang]) lang = 'fr';
 
   function t(key, vars) {
-    let s = (dict[lang] && dict[lang][key]) ?? dict.fr[key] ?? key;
+    const pick = (d) => { if (!d) return undefined; if (d[key] !== undefined) return d[key]; const m = /^(.*)\.(\d+)$/.exec(key); return m && Array.isArray(d[m[1]]) ? d[m[1]][+m[2]] : undefined; };
+    let s = pick(dict[lang]) ?? pick(dict.fr) ?? key;
     if (vars) for (const k in vars) s = s.replace('{' + k + '}', vars[k]);
     return s;
   }

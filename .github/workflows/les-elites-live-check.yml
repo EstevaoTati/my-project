@@ -27,3 +27,7 @@ jobs:
           curl -sS -o r.txt -w "HTTP %{http_code} " -X POST "$U/api/submit" -H "origin: $U" -H "content-type: application/json" --data '{"kind":"manuscript-done","ref":"MS-000000-000000","claim":"probe"}'; cat r.txt; echo
           echo "== API: e-mail safety net deployed? (expect 422 invalid)"
           curl -sS -o r.txt -w "HTTP %{http_code} " -X POST "$U/api/submit" -H "origin: $U" -H "content-type: application/json" --data '{"kind":"manuscript-mail"}'; head -c 60 r.txt; echo
+          echo "== editorial dashboard API (expect 401 signin, or 501 until configured)"
+          curl -sS -o r.txt -w "HTTP %{http_code} " -X POST "$U/api/editorial" -H "origin: $U" -H "x-requested-with: editorial" -H "content-type: application/json" --data '{"action":"me"}'; cat r.txt; echo
+          echo "== new home (expect 7 chapters)"; curl -sS "$U/" | grep -o 'class="chapter ch-[a-z]*"' | tr '\n' ' '; echo
+

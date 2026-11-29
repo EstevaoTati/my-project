@@ -34,6 +34,9 @@
   const small = () => Math.min(innerWidth, innerHeight) < 700;
 
   chapters.forEach((c) => c.style.setProperty('--len', c.dataset.len || 2));
+  // Each chapter names its scene (data-scene, 1-based); two chapters may share
+  // one (the dark "void" opens and closes the journey).
+  const sceneIdx = chapters.map((c, i) => (c.dataset.scene ? +c.dataset.scene - 1 : i));
 
   const motion = () => !root.classList.contains('calm') && !root.classList.contains('classic');
   const videosAllowed = () => motion() && !lowData;
@@ -71,7 +74,7 @@
     s.vid.src = src;
     s.vid.load();
   }
-  loadPoster(0); loadPoster(1);
+  [sceneIdx[0], sceneIdx[1]].forEach((i) => i !== undefined && loadPoster(i));
 
   /* ---------- geometry ---------- */
   let tops = [], spans = [], vh = innerHeight;
@@ -115,26 +118,35 @@
     chapters.forEach((c, i) => {
       const p = ps[i];
       c.style.setProperty('--p', p.toFixed(4));
+      // Pinned step sequences (the pillars, the nine services): the chapter
+      // carries its current step; CSS shows that step and hides the others.
+      const n = +c.dataset.steps || 0;
+      if (n) {
+        const st = calm ? n : Math.min(n, 1 + Math.floor(p * n * 0.999));
+        if (c.dataset.step !== String(st)) c.dataset.step = st;
+        c.style.setProperty('--sp', (p * n - (st - 1)).toFixed(4));
+      }
       c.querySelectorAll('.reveal[data-at]').forEach((el) => el.classList.toggle('on', calm || p >= +el.dataset.at));
       c.querySelectorAll('.reveal[data-out]').forEach((el) => el.classList.toggle('gone', !calm && p >= +el.dataset.out));
     });
 
     // Scene weights: the active scene is fully visible; near the end of its
     // chapter the next scene fades in over it — the "doorway" moment.
-    const sceneOf = active;
-    const pa = ps[sceneOf];
-    const fadeIn = sceneOf < scenes.length - 1 ? clamp((pa - (1 - FADE)) / FADE) : 0;
+    const sceneOf = sceneIdx[active];
+    const nextScene = active < chapters.length - 1 ? sceneIdx[active + 1] : -1;
+    const pa = ps[active];
+    const fadeIn = nextScene >= 0 && nextScene !== sceneOf ? clamp((pa - (1 - FADE)) / FADE) : 0;
     state.forEach((s, i) => {
       let o = 0;
       if (i === sceneOf) o = 1;
-      if (i === sceneOf + 1) o = fadeIn;
+      if (i === nextScene && i !== sceneOf) o = fadeIn;
       s.el.style.opacity = o;
       s.el.style.visibility = o > 0 ? 'visible' : 'hidden';
       if (o <= 0) { if (s.vid && s.vid.playbackRate !== 1) s.vid.playbackRate = 1; return; }
       // Camera push driven by scroll: across a room the view dollies in
       // (+22%) and tilts up a little; at the doorway the outgoing room surges
       // past the viewer (+30%, motion blur) while the next one fades in.
-      const p = i === sceneOf ? ps[i] : 0;
+      const p = i === sceneOf ? ps[active] : 0;
       const out = i === sceneOf ? fadeIn : 0;
       const dolly = calm || osReduce() ? 1 : 1 + p * 0.22 + out * 0.3;
       const lift = calm || osReduce() ? 0 : -p * 2.2;
@@ -146,12 +158,12 @@
     });
     root.style.setProperty('--scroll-speed', Math.min(1, speed / 2).toFixed(3));
     // Visible scenes play continuously; hidden ones pause (battery, CPU).
-    state.forEach((s, i) => play(s, !calm && (i === sceneOf || (i === sceneOf + 1 && fadeIn > 0))));
+    state.forEach((s, i) => play(s, !calm && (i === sceneOf || (i === nextScene && fadeIn > 0))));
 
     if (active !== lastActive) {
       lastActive = active;
-      [active, active + 1].forEach((i) => { loadPoster(i); loadVideo(i); });
-      loadPoster(active + 2);
+      [sceneIdx[active], sceneIdx[active + 1]].forEach((i) => { if (i !== undefined) { loadPoster(i); loadVideo(i); } });
+      if (sceneIdx[active + 2] !== undefined) loadPoster(sceneIdx[active + 2]);
       document.documentElement.dataset.scene = String(active + 1); // no visible progress UI (founder decision)
       nav.forEach((a) => (a.getAttribute('href') === '#' + chapters[active].id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
     }

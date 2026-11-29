@@ -101,6 +101,27 @@ function validate(input, spec) {
   return { out, errors };
 }
 
+// The 6-step submission adds structured answers. They are stored in their own
+// columns when migration 0003 is applied; until then they are folded into the
+// message so nothing the author wrote is lost.
+const SERVICE_IDS = ["accompagnement", "evaluation", "correction", "couverture", "mise-en-page", "isbn", "impression", "distribution", "promotion", "unsure"];
+const MS_STATUS = ["idea", "draft", "first-draft", "revised", "ready"];
+function extras(body) {
+  const list = (v, max) => (Array.isArray(v) ? v : typeof v === "string" && v ? [v] : []).map((x) => String(x).replace(/[\u0000-\u001F\u007F]/g, "").trim()).filter(Boolean).slice(0, max);
+  const services = list(body.services, 10).filter((x) => SERVICE_IDS.includes(x));
+  const readership = list(body.readership, 12).map((x) => x.slice(0, 80)).join("; ").slice(0, 600) || null;
+  const comm_lang = typeof body.comm_lang === "string" ? body.comm_lang.trim().slice(0, 20) || null : null;
+  const ms_status = MS_STATUS.includes(body.ms_status) ? body.ms_status : null;
+  return { services, readership, comm_lang, ms_status, authorized: body.authorized === true };
+}
+const extrasText = (x) => [
+  x.comm_lang && `Langue de communication : ${x.comm_lang}`,
+  x.ms_status && `État du manuscrit : ${x.ms_status}`,
+  x.readership && `Lectorat visé : ${x.readership}`,
+  x.services.length && `Services souhaités : ${x.services.join(", ")}`,
+  `Autorisé à soumettre : ${x.authorized ? "oui" : "non"}`,
+].filter(Boolean).join("\n");
+
 function allowedOrigin(req) {
   const origin = req.headers.get("origin");
   if (!origin) return true; // same-origin navigations in some browsers omit it
@@ -146,6 +167,19 @@ async function notify(subject, text, extra = {}) {
   } catch (e) { console.error("notify failed", e.message); return false; }
 }
 
+// Confirmation to the author. Resend only delivers to outside addresses once
+// a domain is verified (NOTIFY_FROM on that domain); before that this fails
+// quietly and the page simply doesn't promise an e-mail.
+async function notifyAuthor(row, ref) {
+  if (env("AUTHOR_CONFIRMATION", "true") === "false" || !row.email) return false;
+  const en = /^en/i.test(row.comm_lang || "") || /^english|anglais/i.test(row.language || "");
+  const subject = en ? `LES ÉLITES — your manuscript has been received (${ref})` : `LES ÉLITES — votre manuscrit a bien été reçu (${ref})`;
+  const text = en
+    ? [`Dear ${row.name},`, "", `Thank you for entrusting us with "${row.title}". Your manuscript has been received.`, `Submission reference: ${ref}`, "", "Our editorial team will reply within 5 business days.", "", "LES ÉLITES PUBLISHING HOUSE", "Shape. Enlighten. Transform."].join("\n")
+    : [`Bonjour ${row.name},`, "", `Merci de nous avoir confié « ${row.title} ». Votre manuscrit a bien été reçu.`, `Référence de soumission : ${ref}`, "", "Notre équipe éditoriale vous répondra dans les 5 jours ouvrables.", "", "LES ÉLITES PUBLISHING HOUSE", "Former. Éveiller. Transformer."].join("\n");
+  return notify(subject, text, { to: [row.email], reply_to: env("NOTIFY_TO", HOUSE_MAIL).split(",")[0].trim() });
+}
+
 // Manuscript e-mail: the file itself when it fits (≤ 15 MB), always a 7-day
 // private download link, and Reply goes straight to the author.
 async function notifyManuscript(row, ref, agents) {
@@ -162,6 +196,11 @@ async function notifyManuscript(row, ref, agents) {
     `Titre : ${row.title}`, `Auteur : ${row.name} <${row.email}>`, `Pays : ${row.country || "—"}`,
     `Genre : ${row.genre || "—"} · Langue : ${row.language || "—"} · Longueur : ${row.length || "—"}`, "",
     row.summary ? `Résumé :\n${row.summary}\n` : "",
+    row.comm_lang ? `Langue de communication : ${row.comm_lang}` : "",
+    row.ms_status ? `État du manuscrit : ${row.ms_status}` : "",
+    row.readership ? `Lectorat visé : ${row.readership}` : "",
+    Array.isArray(row.services) && row.services.length ? `Services souhaités : ${row.services.join(", ")}` : "",
+    row.message ? `Message :\n${row.message}\n` : "",
     `Fichier : ${name}${attachments ? " (en pièce jointe)" : ""}`,
     link ? `Télécharger (lien privé, 7 jours) : ${link}` : "",
     "", `Agents IA : ${ai}`, "", "Répondre à cet e-mail écrit directement à l'auteur.",
@@ -191,6 +230,8 @@ async function manuscript(body, ip) {
   const ext = String(f.name || "").toLowerCase().split(".").pop();
   if (!FILE_TYPES[ext]) errors.file = "type";
   else if (!Number.isInteger(f.size) || f.size <= 0 || f.size > MAX_FILE) errors.file = "size";
+  const x = extras(body);
+  if (!x.authorized) errors.authorized = "required";
   if (Object.keys(errors).length) return json(422, { error: "invalid", fields: errors });
   if (await rateLimited("manuscript_submissions", ip)) return json(429, { error: "rate_limited" });
 
@@ -201,16 +242,21 @@ async function manuscript(body, ip) {
   const sign = await supa(`/storage/v1/object/upload/sign/${BUCKET}/${path}`, { method: "POST", body: {} });
   if (!sign || !sign.url) throw new Error("no signed url");
 
-  await supa("/rest/v1/manuscript_submissions", {
-    method: "POST", prefer: "return=minimal",
-    body: {
-      ref, status: "pending_upload", ...out, file_path: path, file_name: String(f.name).slice(0, 200),
-      file_size: f.size, file_type: FILE_TYPES[ext], claim_hash: sha(claim), ip_hash: ip,
-      // AI processing is on by default and disclosed in the privacy notice
-      // (founder decision 2026-11-28); an explicit false is still respected.
-      ai_consent: body.ai_consent !== false,
-    },
-  });
+  const row = {
+    ref, status: "pending_upload", ...out, file_path: path, file_name: String(f.name).slice(0, 200),
+    file_size: f.size, file_type: FILE_TYPES[ext], claim_hash: sha(claim), ip_hash: ip,
+    // AI processing is on by default and disclosed in the privacy notice
+    // (founder decision 2026-11-28); an explicit false is still respected.
+    ai_consent: body.ai_consent !== false,
+  };
+  try {
+    await supa("/rest/v1/manuscript_submissions", { method: "POST", prefer: "return=minimal", body: { ...row, ...x } });
+  } catch (e) {
+    // Columns of migration 0003 missing (PGRST204 / 42703): keep the answers in the message.
+    if (!(e.upstream === 400 && /PGRST204|42703/.test(e.code))) throw e;
+    const message = [out.message, extrasText(x)].filter(Boolean).join("\n\n").slice(0, 3000);
+    await supa("/rest/v1/manuscript_submissions", { method: "POST", prefer: "return=minimal", body: { ...row, message } });
+  }
   return json(200, { ok: true, ref, claim, upload: { url: sb() + "/storage/v1" + sign.url, type: FILE_TYPES[ext] } });
 }
 
@@ -232,6 +278,8 @@ async function manuscriptMail(body, req) {
   const bytes = Math.floor(data.length * 3 / 4);
   if (!FILE_TYPES[ext] || !/^[A-Za-z0-9+/=]+$/.test(data)) errors.file = "type";
   else if (!bytes || bytes > MAX_MAIL_FILE) errors.file = "size";
+  const x = extras(body);
+  if (!x.authorized) errors.authorized = "required";
   if (Object.keys(errors).length) return json(422, { error: "invalid", fields: errors });
   const ip = ipHash(req), now = Date.now();
   const hits = (mailHits.get(ip) || []).filter((t) => now - t < 3600e3);
@@ -245,7 +293,7 @@ async function manuscriptMail(body, req) {
     `Titre : ${out.title}`, `Auteur : ${out.name} <${out.email}>`, `Pays : ${out.country || "—"}`,
     out.phone ? `Téléphone : ${out.phone}` : "",
     `Genre : ${out.genre || "—"} · Langue : ${out.language || "—"} · Longueur : ${out.length || "—"}`, "",
-    `Résumé :\n${out.summary}`, out.message ? `\nMessage :\n${out.message}` : "", "",
+    `Résumé :\n${out.summary}`, out.message ? `\nMessage :\n${out.message}` : "", "", extrasText(x), "",
     `Fichier : ${name} (en pièce jointe)`, "",
     "Note : le stockage privé (Supabase) n'a pas répondu ; ce manuscrit n'a donc pas été enregistré en base et les agents IA ne l'ont pas traité. Vérifiez la configuration Supabase.",
     "", "Répondre à cet e-mail écrit directement à l'auteur.",
@@ -259,7 +307,7 @@ async function manuscriptDone(body) {
   const ref = typeof body.ref === "string" && /^MS-\d{6}-[0-9A-F]{6}$/.test(body.ref) ? body.ref : null;
   const claim = typeof body.claim === "string" ? body.claim : "";
   if (!ref || !claim) return json(400, { error: "invalid" });
-  const rows = await supa(`/rest/v1/manuscript_submissions?ref=eq.${ref}&select=id,status,claim_hash,file_path,file_name,file_size,name,email,title,genre,language,length,summary,country,ai_consent&limit=1`);
+  const rows = await supa(`/rest/v1/manuscript_submissions?ref=eq.${ref}&select=*&limit=1`);
   const row = rows[0];
   const a = Buffer.from(sha(claim)), b = Buffer.from(row ? row.claim_hash : "0".repeat(64));
   if (!row || a.length !== b.length || !timingSafeEqual(a, b)) return json(404, { error: "not_found" });
@@ -275,7 +323,8 @@ async function manuscriptDone(body) {
   const agents = await startAgents(row, ref);
   await notifyManuscript(row, ref, agents);
   await notifyMake(row, ref);
-  return json(200, { ok: true, ref, status: "received", agents });
+  const author_mailed = await notifyAuthor(row, ref);
+  return json(200, { ok: true, ref, status: "received", agents, author_mailed });
 }
 
 // Start the two AI agents for a consenting author. Never fails the

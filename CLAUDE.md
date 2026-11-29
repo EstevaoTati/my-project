@@ -30,6 +30,18 @@ esbuild) + Supabase (Postgres + private Storage). Netlify site = repo root.
   `docs/decisions/2026-11-28-les-elites-blue-white-and-house-inbox.md`.
 - **Every manuscript is e-mailed to leselitespublishinghouse@gmail.com** on
   receipt (file attached ≤ 15 MB, 7-day link, Reply → author).
+- **Home = "The Journey of an Idea", 7 chapters** (Awakening, Enter the House,
+  Four Pillars, Generation of Influence, Library, Editorial Transformation, Your
+  Story Begins Here). Motion is code-built ("vibe motion", founder): no new
+  video generation; chapters map to scenes with `data-scene`, step sequences
+  use `data-steps` + `journey.css`. Never invent portraits, ISBNs, places.
+- **Submission is a 6-step wizard** (`forms.js`); the author must confirm the
+  right to submit; success only after the backend confirms.
+- **Editorial dashboard** at `/editorial` (`netlify/functions/editorial.mjs`):
+  admin/editor/reviewer, signed cookie sessions, 60-second download links,
+  audit log; catalogue edits → `data/overrides.json` → regenerated on deploy.
+  Needs migration `0003`. Test: `node scripts/editorial-test.mjs`.
+  `docs/decisions/2026-11-29-journey-of-an-idea.md`.
 - **Immersive by default, every visit.** Classic / reduce-motion opt-outs last
   for the tab only; the OS reduced-motion setting keeps the footage (only
   parallax/smoothing drop). Scene videos play continuously (boomerang loops)
@@ -57,6 +69,7 @@ esbuild) + Supabase (Postgres + private Storage). Netlify site = repo root.
 ```bash
 node scripts/build-pages.mjs --check
 node scripts/agents-test.mjs     # after touching the functions
+node scripts/editorial-test.mjs  # after touching the dashboard
 node scripts/smoke-test.mjs      # Playwright, whole site
 ```
 

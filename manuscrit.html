@@ -20,11 +20,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="styles.css?v=10">
-  <link rel="stylesheet" href="pages.css?v=10">
-  <link rel="stylesheet" href="site.css?v=10">
-  <link rel="stylesheet" href="motion.css?v=10">
-  <link rel="stylesheet" href="theme.css?v=10">
+  <link rel="stylesheet" href="styles.css?v=11">
+  <link rel="stylesheet" href="pages.css?v=11">
+  <link rel="stylesheet" href="site.css?v=11">
+  <link rel="stylesheet" href="motion.css?v=11">
+  <link rel="stylesheet" href="journey.css?v=11">
+  <link rel="stylesheet" href="theme.css?v=11">
   <script>document.documentElement.classList.add('js','page');try{localStorage.removeItem('le.classic');localStorage.removeItem('le.motion');if(/[?&]mode=immersi/.test(location.search)){sessionStorage.removeItem('le.classic');sessionStorage.removeItem('le.motion')}if(sessionStorage.getItem('le.motion')==='off')document.documentElement.classList.add('calm')}catch(e){}</script>
 </head>
 <body class="page-sub" data-base="">
@@ -60,38 +61,84 @@
       <div class="dust" aria-hidden="true"><i style="--x:0%;--t:0s"></i><i style="--x:73%;--t:-1.7s"></i><i style="--x:46%;--t:-3.4s"></i><i style="--x:19%;--t:-5.1s"></i><i style="--x:92%;--t:-6.8s"></i><i style="--x:65%;--t:-8.5s"></i><i style="--x:38%;--t:-10.2s"></i><i style="--x:11%;--t:-11.9s"></i><i style="--x:84%;--t:-13.6s"></i><i style="--x:57%;--t:-15.3s"></i><i style="--x:30%;--t:-17s"></i><i style="--x:3%;--t:-18.7s"></i><i style="--x:76%;--t:-20.4s"></i><i style="--x:49%;--t:-22.1s"></i></div>
       <div class="wrap narrow">
         <p class="kicker" data-reveal data-i18n="lab.kicker">L’Atelier des Auteurs</p>
-        <h1 class="title title-xl" data-split data-i18n="m.title">Soumettre un manuscrit</h1>
+        <p class="chap-label" data-i18n="j.c7">Chapitre 07 — Votre Histoire Commence Ici</p>
+        <h1 class="title title-xl" data-split data-i18n="j.story">Votre histoire commence ici.</h1>
+        <p data-i18n="j.storySub" class="lead left" data-reveal style="--delay:.2s">Chaque œuvre publiée commence par une idée. Faites de votre manuscrit le début d’un nouvel héritage.</p>
         <p data-i18n="ct.panelDesc" class="lead left" data-reveal style="--delay:.3s">Vous avez un projet éditorial qui s’inscrit dans notre ligne éditoriale ? Nous serions honorés d’étudier votre manuscrit. Notre équipe vous répondra dans les 5 jours ouvrables.</p>
         <p class="inbox" data-reveal style="--delay:.4s"><span data-i18n="m.inbox">Chaque manuscrit soumis est transmis directement à notre boîte éditoriale :</span> <a href="mailto:leselitespublishinghouse@gmail.com">leselitespublishinghouse@gmail.com</a></p>
       </div>
     </section>
     <section class="wrap narrow" data-reveal>
-      <form class="form" id="msForm" data-kind="manuscript" novalidate>
-        <div class="grid2">
-          <label><span data-i18n="f.name">Nom complet</span><input name="name" required maxlength="120" autocomplete="name"></label>
-          <label><span data-i18n="f.email">Adresse email</span><input name="email" type="email" required maxlength="200" autocomplete="email"></label>
+      <form class="form wiz" id="msForm" data-kind="manuscript" novalidate>
+        <div class="wiz-bar" aria-hidden="true"><ol><li data-w="1"><b>01</b><span data-i18n="j.steps.0">Auteur</span></li><li data-w="2"><b>02</b><span data-i18n="j.steps.1">Projet</span></li><li data-w="3"><b>03</b><span data-i18n="j.steps.2">Besoins éditoriaux</span></li><li data-w="4"><b>04</b><span data-i18n="j.steps.3">Manuscrit</span></li><li data-w="5"><b>05</b><span data-i18n="j.steps.4">Vérification</span></li><li data-w="6"><b>06</b><span data-i18n="j.steps.5">Confirmation</span></li></ol></div>
+        <p class="wiz-count" aria-live="polite" data-wcount></p>
+
+        <fieldset class="wstep" data-wstep="1">
+          <legend data-i18n="j.steps.0">Auteur</legend>
+          <div class="grid2">
+            <label><span data-i18n="f.name">Nom complet</span><input name="name" required maxlength="120" autocomplete="name"></label>
+            <label><span data-i18n="f.email">Adresse email</span><input name="email" type="email" required maxlength="200" autocomplete="email"></label>
+          </div>
+          <div class="grid2">
+            <label><span data-i18n="f.phone">Téléphone (facultatif)</span><input name="phone" type="tel" maxlength="40" autocomplete="tel"></label>
+            <label><span data-i18n="f.country">Pays</span><input name="country" required maxlength="80" autocomplete="country-name"></label>
+          </div>
+          <label><span data-i18n="w.commLang">Langue de communication préférée</span><select name="comm_lang"><option value="fr">Français</option><option value="en">English</option><option value="other" data-i18n="w.other">Autre</option></select></label>
+        </fieldset>
+
+        <fieldset class="wstep" data-wstep="2">
+          <legend data-i18n="j.steps.1">Projet</legend>
+          <label><span data-i18n="m.mtitle">Titre du manuscrit</span><input name="title" required maxlength="200"></label>
+          <div class="grid2">
+            <label><span data-i18n="m.genre">Genre</span><input name="genre" required maxlength="80" list="genres"></label>
+            <label><span data-i18n="m.lang">Langue du manuscrit</span><input name="language" required maxlength="60" list="langs"></label>
+          </div>
+          <datalist id="genres"><option value="Foi &amp; Inspiration"><option value="Leadership &amp; Affaires"><option value="Foi &amp; Technologie"><option value="Développement Personnel"><option value="Science en Langues Africaines"><option value="Essai"><option value="Témoignage / Biographie"><option value="Théologie"></datalist>
+          <datalist id="langs"><option value="Français"><option value="English"><option value="Lingala"><option value="Swahili"><option value="Kikongo"><option value="Português"></datalist>
+          <label><span data-i18n="m.summary">Résumé du projet</span><textarea name="summary" required maxlength="3000" rows="5"></textarea></label>
+          <div class="grid2">
+            <label><span data-i18n="w.pages">Nombre de pages estimé</span><input name="length" maxlength="60" inputmode="numeric"></label>
+            <label><span data-i18n="w.status">État actuel du manuscrit</span><select name="ms_status"><option value=""></option><option value="idea" data-i18n="w.st.0">Idée ou plan</option><option value="draft" data-i18n="w.st.1">Brouillon en cours</option><option value="first-draft" data-i18n="w.st.2">Premier jet terminé</option><option value="revised" data-i18n="w.st.3">Manuscrit révisé</option><option value="ready" data-i18n="w.st.4">Prêt à publier</option></select></label>
+          </div>
+          <fieldset class="checks"><legend data-i18n="w.readers">Lectorat visé</legend><label class="check"><input type="checkbox" name="readership" value="Leaders spirituels et pasteurs"><span data-i18n="read.items.0">Leaders spirituels et pasteurs</span></label><label class="check"><input type="checkbox" name="readership" value="Intellectuels chrétiens"><span data-i18n="read.items.1">Intellectuels chrétiens</span></label><label class="check"><input type="checkbox" name="readership" value="Entrepreneurs et innovateurs"><span data-i18n="read.items.2">Entrepreneurs et innovateurs</span></label><label class="check"><input type="checkbox" name="readership" value="Étudiants et jeunes leaders"><span data-i18n="read.items.3">Étudiants et jeunes leaders</span></label><label class="check"><input type="checkbox" name="readership" value="Théologiens et pasteurs"><span data-i18n="read.items.4">Théologiens et pasteurs</span></label><label class="check"><input type="checkbox" name="readership" value="Professionnels en quête de sens"><span data-i18n="read.items.5">Professionnels en quête de sens</span></label><label class="check"><input type="checkbox" name="readership" value="Académiciens et chercheurs"><span data-i18n="read.items.6">Académiciens et chercheurs</span></label><label class="check"><input type="checkbox" name="readership" value="Acteurs du changement culturel"><span data-i18n="read.items.7">Acteurs du changement culturel</span></label></fieldset>
+        </fieldset>
+
+        <fieldset class="wstep" data-wstep="3">
+          <legend data-i18n="j.steps.2">Besoins éditoriaux</legend>
+          <fieldset class="checks"><legend data-i18n="w.needs">Quels services vous intéressent ?</legend><label class="check"><input type="checkbox" name="services" value="accompagnement"><span data-i18n="svc.accompagnement.t">Accompagnement Éditorial</span></label><label class="check"><input type="checkbox" name="services" value="evaluation"><span data-i18n="svc.evaluation.t">Évaluation de Manuscrit</span></label><label class="check"><input type="checkbox" name="services" value="correction"><span data-i18n="svc.correction.t">Correction Professionnelle</span></label><label class="check"><input type="checkbox" name="services" value="couverture"><span data-i18n="svc.couverture.t">Conception de Couverture</span></label><label class="check"><input type="checkbox" name="services" value="mise-en-page"><span data-i18n="svc.mise-en-page.t">Mise en Page Intérieure</span></label><label class="check"><input type="checkbox" name="services" value="isbn"><span data-i18n="svc.isbn.t">ISBN &amp; Dépôt Légal</span></label><label class="check"><input type="checkbox" name="services" value="impression"><span data-i18n="svc.impression.t">Impression &amp; Numérique</span></label><label class="check"><input type="checkbox" name="services" value="distribution"><span data-i18n="svc.distribution.t">Distribution Internationale</span></label><label class="check"><input type="checkbox" name="services" value="promotion"><span data-i18n="svc.promotion.t">Marketing &amp; Promotion</span></label><label class="check check-wide"><input type="checkbox" name="services" value="unsure"><span data-i18n="w.unsure">Je ne sais pas encore — j’ai besoin de conseils</span></label></fieldset>
+          <label><span data-i18n="m.more">Message complémentaire</span><textarea name="message" maxlength="3000" rows="3"></textarea></label>
+        </fieldset>
+
+        <fieldset class="wstep" data-wstep="4">
+          <legend data-i18n="j.steps.3">Manuscrit</legend>
+          <label class="drop" data-drop><input name="file" type="file" required accept=".pdf,.docx,.doc,.odt,.rtf"><span class="drop-ico" aria-hidden="true"></span><strong data-i18n="w.drop">Glissez votre manuscrit ici ou cliquez pour le choisir</strong><small data-i18n="w.formats">PDF, DOCX, DOC, ODT ou RTF — 20 Mo maximum</small><em class="drop-file" data-file></em></label>
+        </fieldset>
+
+        <fieldset class="wstep" data-wstep="5">
+          <legend data-i18n="j.steps.4">Vérification</legend>
+          <p class="body" data-i18n="w.review">Vérifiez vos informations avant l’envoi.</p>
+          <dl class="review" data-review></dl>
+          <p class="fine conf" data-i18n="w.conf">Votre manuscrit est traité de manière confidentielle : il est conservé dans un espace privé, accessible uniquement à l’équipe éditoriale autorisée de LES ÉLITES.</p>
+          <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+          <label class="check"><input type="checkbox" name="authorized" required><span data-i18n="w.authorized">Je confirme être l’auteur de ce manuscrit ou être autorisé(e) à le soumettre.</span></label>
+          <label class="check"><input type="checkbox" name="consent" required><span><span data-i18n="f.consent">J’accepte que mes données soient utilisées pour traiter ma demande, conformément à la politique de confidentialité.</span> <a href="confidentialite.html" data-i18n="foot.privacy">Confidentialité</a></span></label>
+        </fieldset>
+
+        <div class="wiz-up" data-up hidden><div class="bar"><i data-upbar></i></div><p data-uptxt></p><button type="button" class="btn btn-ghost btn-sm" data-retry hidden data-i18n="w.retry">Réessayer</button></div>
+        <div class="wiz-nav">
+          <button type="button" class="btn btn-ghost" data-back data-i18n="w.back">Retour</button>
+          <button type="button" class="btn btn-gold" data-next data-i18n="w.next">Continuer</button>
+          <button class="btn btn-gold" type="submit" data-i18n="m.send">Envoyer mon manuscrit</button>
         </div>
-        <div class="grid2">
-          <label><span data-i18n="f.phone">Téléphone (facultatif)</span><input name="phone" type="tel" maxlength="40" autocomplete="tel"></label>
-          <label><span data-i18n="f.country">Pays</span><input name="country" required maxlength="80" autocomplete="country-name"></label>
-        </div>
-        <label><span data-i18n="m.mtitle">Titre du manuscrit</span><input name="title" required maxlength="200"></label>
-        <div class="grid2">
-          <label><span data-i18n="m.genre">Genre</span><input name="genre" required maxlength="80" list="genres"></label>
-          <label><span data-i18n="m.lang">Langue du manuscrit</span><input name="language" required maxlength="60" list="langs"></label>
-        </div>
-        <datalist id="genres"><option value="Foi &amp; Inspiration"><option value="Leadership &amp; Affaires"><option value="Foi &amp; Technologie"><option value="Développement Personnel"><option value="Science en Langues Africaines"><option value="Essai"><option value="Témoignage / Biographie"><option value="Théologie"></datalist>
-        <datalist id="langs"><option value="Français"><option value="English"><option value="Lingala"><option value="Swahili"><option value="Kikongo"><option value="Português"></datalist>
-        <label><span data-i18n="m.summary">Résumé du projet</span><textarea name="summary" required maxlength="3000" rows="6"></textarea></label>
-        <div class="grid2">
-          <label><span data-i18n="m.length">Nombre de mots ou de pages</span><input name="length" maxlength="60"></label>
-          <label><span data-i18n="m.file">Fichier du manuscrit (PDF, DOCX, DOC, ODT, RTF — 20 Mo max.)</span><input name="file" type="file" required accept=".pdf,.docx,.doc,.odt,.rtf"></label>
-        </div>
-        <label><span data-i18n="m.more">Message complémentaire</span><textarea name="message" maxlength="3000" rows="3"></textarea></label>
-        <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
-        <label class="check"><input type="checkbox" name="consent" required><span><span data-i18n="f.consent">J’accepte que mes données soient utilisées pour traiter ma demande, conformément à la politique de confidentialité.</span> <a href="confidentialite.html" data-i18n="foot.privacy">Confidentialité</a></span></label>
-        <button class="btn btn-gold" type="submit" data-i18n="m.send">Envoyer mon manuscrit</button>
         <p class="form-status" role="status" aria-live="polite"></p>
+
+        <div class="wstep wiz-done" data-wstep="6" hidden tabindex="-1">
+          <div class="done-anim" aria-hidden="true"><i class="d-sheet"></i><i class="d-book"><img src="assets/brand/emblem-gold.png" alt="" width="60" height="38"></i></div>
+          <h2 class="title" data-i18n="w.done">Votre manuscrit a bien été reçu.</h2>
+          <p class="done-ref"><span data-i18n="w.ref">Référence de soumission</span> <strong data-ref></strong></p>
+          <p class="body" data-i18n="w.doneSub">Notre équipe éditoriale vous répondra dans les 5 jours ouvrables.</p>
+          <p class="fine" data-mailed hidden data-i18n="w.mailSent">Un e-mail de confirmation vous a été envoyé.</p>
+        </div>
       </form>
       <h2 class="sub" data-i18n="m.statusTitle">Les étapes de votre soumission</h2>
       <ol class="status-track"><li data-i18n="st.received">Reçu</li><li data-i18n="st.review">En évaluation</li><li data-i18n="st.info">Informations complémentaires</li><li data-i18n="st.decision">Décision communiquée</li></ol>
@@ -120,11 +167,12 @@
   </footer>
 
   <dialog class="dlg" id="dlg" aria-labelledby="dlgTitle"><button type="button" class="dlg-x" data-close><span class="sr" data-i18n="dlg.close">Fermer</span>×</button><div class="dlg-body" id="dlgBody"></div></dialog>
-  <script src="data/catalog.js?v=10"></script>
-  <script src="i18n.js?v=10"></script>
-  <script src="content.js?v=10"></script>
-  <script src="ui.js?v=10"></script>
-  <script src="motion.js?v=10"></script>
-  <script src="forms.js?v=10"></script>
+  <script src="data/catalog.js?v=11"></script>
+  <script src="data/overrides.js?v=11"></script>
+  <script src="i18n.js?v=11"></script>
+  <script src="content.js?v=11"></script>
+  <script src="ui.js?v=11"></script>
+  <script src="motion.js?v=11"></script>
+  <script src="forms.js?v=11"></script>
 </body>
 </html>

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Espace éditorial — LES ÉLITES</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="styles.css?v=11">
+  <link rel="stylesheet" href="theme.css?v=11">
+  <link rel="stylesheet" href="editorial.css?v=11">
+</head>
+<body class="ed">
+  <header class="ed-top">
+    <a class="ed-brand" href="/"><img src="assets/brand/emblem-gold.png" alt="" width="34" height="22"> <b>LES ÉLITES</b> <span>Espace éditorial</span></a>
+    <nav class="ed-nav" id="nav" hidden>
+      <button type="button" data-view="list" aria-pressed="true">Manuscrits</button>
+      <button type="button" data-view="catalog" data-need="editor">Catalogue</button>
+      <button type="button" data-view="team" data-need="admin">Équipe</button>
+      <button type="button" data-view="audit" data-need="admin">Journal</button>
+      <button type="button" data-view="account">Mon compte</button>
+      <button type="button" id="logout">Se déconnecter</button>
+    </nav>
+  </header>
+
+  <main class="ed-main">
+    <p class="ed-flash" id="flash" role="status" aria-live="polite"></p>
+
+    <!-- sign in -->
+    <section class="ed-card ed-login" id="v-login" hidden>
+      <h1>Connexion</h1>
+      <p class="muted">Réservé à l’équipe éditoriale de LES ÉLITES.</p>
+      <form id="loginForm">
+        <label>Adresse e-mail<input name="email" type="email" autocomplete="username" required></label>
+        <label>Mot de passe<input name="password" type="password" autocomplete="current-password" required minlength="12"></label>
+        <button class="btn btn-gold" type="submit">Se connecter</button>
+      </form>
+    </section>
+
+    <!-- manuscripts -->
+    <section id="v-list" hidden>
+      <div class="ed-bar">
+        <h1>Manuscrits</h1>
+        <input id="q" type="search" placeholder="Rechercher : titre, auteur, e-mail, référence" aria-label="Rechercher">
+        <select id="fStatus" aria-label="Filtrer par statut"><option value="">Tous les statuts</option></select>
+      </div>
+      <div class="ed-split">
+        <div class="ed-tablewrap"><table class="ed-table"><thead><tr><th>Réf.</th><th>Reçu le</th><th>Titre</th><th>Auteur</th><th>Statut</th><th>Assigné à</th></tr></thead><tbody id="rows"></tbody></table><p class="muted" id="empty" hidden>Aucun manuscrit.</p></div>
+        <aside class="ed-detail" id="detail" hidden></aside>
+      </div>
+    </section>
+
+    <!-- catalogue -->
+    <section id="v-catalog" hidden>
+      <h1>Catalogue</h1>
+      <p class="muted" id="catNote"></p>
+      <div id="catList" class="ed-cat"></div>
+    </section>
+
+    <!-- team -->
+    <section id="v-team" hidden>
+      <h1>Équipe</h1>
+      <table class="ed-table"><thead><tr><th>Nom</th><th>E-mail</th><th>Rôle</th><th>Actif</th><th>Dernière connexion</th><th></th></tr></thead><tbody id="users"></tbody></table>
+      <form class="ed-card" id="userForm">
+        <h2>Ajouter un membre</h2>
+        <div class="ed-grid">
+          <label>Nom<input name="name" required maxlength="120"></label>
+          <label>E-mail<input name="email" type="email" required></label>
+          <label>Rôle<select name="role"><option value="reviewer">Relecteur (manuscrits assignés)</option><option value="editor">Éditeur (tous les manuscrits)</option><option value="admin">Administrateur</option></select></label>
+          <label>Mot de passe provisoire (12 caractères min.)<input name="password" type="text" required minlength="12" autocomplete="new-password"></label>
+        </div>
+        <button class="btn btn-gold" type="submit">Créer le compte</button>
+      </form>
+    </section>
+
+    <!-- audit -->
+    <section id="v-audit" hidden>
+      <h1>Journal</h1>
+      <table class="ed-table"><thead><tr><th>Date</th><th>Action</th><th>Cible</th><th>Détails</th></tr></thead><tbody id="auditRows"></tbody></table>
+    </section>
+
+    <!-- account -->
+    <section id="v-account" hidden>
+      <h1>Mon compte</h1>
+      <p class="muted" id="whoami"></p>
+      <form class="ed-card" id="pwForm">
+        <h2>Changer de mot de passe</h2>
+        <label>Mot de passe actuel<input name="current" type="password" required autocomplete="current-password"></label>
+        <label>Nouveau mot de passe (12 caractères min.)<input name="next" type="password" required minlength="12" autocomplete="new-password"></label>
+        <button class="btn btn-gold" type="submit">Enregistrer</button>
+      </form>
+    </section>
+  </main>
+  <script src="editorial.js?v=11"></script>
+</body>
+</html>
