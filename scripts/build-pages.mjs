@@ -22,26 +22,11 @@ const mv = (rel) => { try { return rel + "?v=" + createHash("sha256").update(rea
 const load = (f, key) => { const sb = { window: {} }; vm.runInNewContext(readFileSync(join(ROOT, f), "utf8"), sb); return sb.window[key]; };
 const D = load("data/catalog.js", "LE_DATA");
 const C = load("content.js", "LE_CONTENT");
-// Catalogue edits made in the editorial dashboard (committed to
-// data/overrides.json). Applied here for the static pages, and in the browser
-// by data/overrides.js for the scripts. Only whitelisted fields.
-const OV = existsSync(join(ROOT, "data/overrides.json")) ? JSON.parse(readFileSync(join(ROOT, "data/overrides.json"), "utf8")) : { books: {} };
-function applyOverrides(data, ov) {
-  for (const b of data.books) {
-    const e = (ov.books || {})[b.id];
-    if (!e) continue;
-    for (const l of ["fr", "en"]) if (e[l]) Object.assign(b[l], e[l]);
-    if (e.buy === null) delete b.buy; else if (e.buy) b.buy = e.buy;
-    if (Array.isArray(e.languages) && e.languages.length) b.languages = e.languages;
-    if (e.price !== undefined) b.price = e.price;
-  }
-}
-applyOverrides(D, OV);
 const CHECK = process.argv.includes("--check");
 const ORIGIN = D.site.origin.replace(/\/$/, "");
-const V = "v=12";
+const V = "v=10";
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const fr = (k) => { let v = C.fr[k]; if (v === undefined) { const m = /^(.*)\.(\d+)$/.exec(k); if (m && Array.isArray(C.fr[m[1]])) v = C.fr[m[1]][+m[2]]; } if (v === undefined) throw new Error("missing content key " + k); return v; };
+const fr = (k) => { const v = C.fr[k]; if (v === undefined) throw new Error("missing content key " + k); return v; };
 // <tag data-i18n="key">French</tag>
 const T = (tag, key, attrs = "") => `<${tag} data-i18n="${key}"${attrs ? " " + attrs : ""}>${esc(fr(key))}</${tag}>`;
 const coll = (id) => D.collectionById(id) || { fr: id, en: id };
@@ -107,7 +92,6 @@ function shell({ title, desc, path, base = "", page, body, image, jsonld, script
   <link rel="stylesheet" href="${base}pages.css?${V}">
   <link rel="stylesheet" href="${base}site.css?${V}">
   <link rel="stylesheet" href="${base}motion.css?${V}">
-  <link rel="stylesheet" href="${base}journey.css?${V}">
   <link rel="stylesheet" href="${base}theme.css?${V}">
   <script>document.documentElement.classList.add('js'${immersive ? "" : ",'page'"});try{localStorage.removeItem('le.classic');localStorage.removeItem('le.motion');if(/[?&]mode=immersi/.test(location.search)){sessionStorage.removeItem('le.classic');sessionStorage.removeItem('le.motion')}${immersive ? "if(sessionStorage.getItem('le.classic')==='1')document.documentElement.classList.add('classic');" : ""}if(sessionStorage.getItem('le.motion')==='off')document.documentElement.classList.add('calm')}catch(e){}</script>${jsonld ? `\n  <script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, "\\u003c")}</script>` : ""}
 </head>
@@ -159,7 +143,6 @@ ${body}
 
   <dialog class="dlg" id="dlg" aria-labelledby="dlgTitle"><button type="button" class="dlg-x" data-close><span class="sr" data-i18n="dlg.close">Fermer</span>×</button><div class="dlg-body" id="dlgBody"></div></dialog>
   <script src="${base}data/catalog.js?${V}"></script>
-  <script src="${base}data/overrides.js?${V}"></script>
   <script src="${base}i18n.js?${V}"></script>
   <script src="${base}content.js?${V}"></script>
   <script src="${base}ui.js?${V}"></script>
@@ -188,129 +171,62 @@ const bookCard = (b, base) => `<a class="bcard" href="${base}livres/${b.id}.html
 const marquee = () => `<div class="marquee" data-marquee aria-label="${esc(fr("mq").join(" · "))}"><div class="mq-track">${fr("mq").map((m, i) => `<span data-i18n-mq="${i}">${esc(m)}</span>`).join("")}</div></div>`;
 const dust = () => `<div class="dust" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--x:${(i * 73) % 100}%;--t:${-(i * 1.7).toFixed(1)}s"></i>`).join("")}</div>`;
 
-// ---------- index.html : THE JOURNEY OF AN IDEA (7 chapters) ----------
-// One continuous story: an idea → a manuscript → a book → a generation.
-// Each <section.chapter> owns a scene (data-scene) and a scroll length
-// (data-len, in screens). Everything readable is real HTML in reading order;
-// motion is layered on by journey.css only in the immersive mode, so the
-// classic mode, no-JS and reduced motion read as a normal page.
+// ---------- index.html : the immersive journey ----------
 {
   const shelf = D.books.map((b) => `<li><a href="livres/${b.id}.html">${esc(b.fr.title)}</a> — ${esc(author(b).name)}</li>`).join("");
   const scene = (n) => `<div class="scene s${n}" data-scene="${n}"><div class="paint"></div><img class="poster" data-src="${mv(`media/scene-0${n}.jpg`)}" alt=""><video muted loop playsinline preload="none" data-src="${mv(`media/scene-0${n}.mp4`)}" data-src-m="${mv(`media/scene-0${n}-m.mp4`)}"></video></div>`;
-  const feat = D.books.find((b) => b.featured) || D.books[0];
-  const fa = author(feat);
-  const chap = (k) => `<p class="chap-label" data-i18n="${k}">${esc(fr(k))}</p>`;
-  const pillarArt = [
-    `<span class="art art-pages" aria-hidden="true">${"<i></i>".repeat(7)}</span>`,
-    `<span class="art art-arch" aria-hidden="true"><i class="col"></i><i class="col"></i><i class="beam"></i></span>`,
-    `<span class="art art-steps" aria-hidden="true">${"<i></i>".repeat(5)}</span>`,
-    `<span class="art art-net" aria-hidden="true"><svg viewBox="0 0 200 140"><g class="ln"><path d="M20 110 L70 60 L120 90 L180 30"/><path d="M70 60 L110 20 L180 30"/><path d="M20 110 L120 90"/><path d="M110 20 L120 90"/></g><g class="nd"><circle cx="20" cy="110" r="5"/><circle cx="70" cy="60" r="5"/><circle cx="120" cy="90" r="5"/><circle cx="180" cy="30" r="5"/><circle cx="110" cy="20" r="5"/></g></svg></span>`,
-  ];
-  const readers = fr("read.items").map((_, i) => `<li class="rd rd-${i + 1} reveal" data-at="${(0.06 + i * 0.07).toFixed(2)}"><span data-i18n="read.items.${i}">${esc(fr(`read.items.${i}`))}</span></li>`).join("");
-  const forge = D.services.map((s, i) => `<li class="fs" data-n="${i + 1}" data-svc-id="${s.id}"><b>${String(i + 1).padStart(2, "0")}</b><span><strong data-i18n="svc.${s.id}.t">${esc(s.fr[0])}</strong><em data-i18n="svc.${s.id}.d">${esc(s.fr[1])}</em></span></li>`).join("");
+  const pillars = [1, 2, 3, 4].map((i) => `<li data-reveal style="--delay:${i * 0.08}s"><b>0${i}</b><span><strong data-i18n="about.p${i}t">${esc(fr(`about.p${i}t`))}</strong><em data-i18n="about.p${i}">${esc(fr(`about.p${i}`))}</em></span></li>`).join("");
   const body = `  <div class="exp-tools">
     <button type="button" class="chip" id="classicBtn" data-i18n="ui.skipExp">Passer l’expérience</button>
     <button type="button" class="chip" id="motionBtn" data-i18n="ui.motionOff">Réduire les animations</button>
   </div>
   <div class="stage" id="stage" aria-hidden="true">
     ${[1, 2, 3, 4, 5].map(scene).join("\n    ")}
-    <div class="scene s6" data-scene="6"><div class="paint"></div></div>
     <div class="vignette"></div>
     ${dust()}
   </div>
 
-  <main id="contenu" class="journey">
-    <section class="chapter ch-awaken" id="eveil" data-len="2.6" data-scene="6">
+  <main id="contenu">
+    <section class="chapter" id="arrivee" data-len="2">
       <div class="pin">
-        <div class="aw">
-          ${chap("j.c1")}
-          <div class="aw-book" aria-hidden="true">
-            <i class="aw-beam"></i>
-            <div class="hb">
-              <i class="hb-back"></i>
-              <i class="hb-block">${"<i></i>".repeat(6)}</i>
-              <i class="hb-spine"></i>
-              <i class="hb-cover"><i class="hb-front"><img src="assets/brand/emblem-gold.png" alt="" width="120" height="76"></i><i class="hb-inside"></i></i>
-            </div>
+        <div class="panel panel-hero">
+          <img class="hero-emblem" src="assets/brand/emblem-gold.png" alt="" width="180" height="114">
+          ${T("p", "hero.badge", 'class="kicker"')}
+          <h1 class="display hero-lines"><span class="hl" data-split data-i18n="hero.l1">${esc(fr("hero.l1"))}</span> <span class="hl" data-split data-i18n="hero.l2">${esc(fr("hero.l2"))}</span> <span class="hl hl-gold" data-split data-i18n="hero.l3">${esc(fr("hero.l3"))}</span><span class="sr">LES ÉLITES PUBLISHING HOUSE</span></h1>
+          ${T("p", "hero.quote", 'class="hero-quote"')}
+          ${T("p", "hero.sub", 'class="lead"')}
+          <div class="ctas">
+            <a class="btn btn-gold" href="catalogue.html" data-i18n="hero.cta1">${esc(fr("hero.cta1"))}</a>
+            <a class="btn btn-ghost" href="maison.html" data-i18n="hero.cta2">${esc(fr("hero.cta2"))}</a>
           </div>
-          <h1 class="aw-words hero-lines"><span class="w w1 reveal" data-at="0.16" data-i18n="hero.l1">${esc(fr("hero.l1"))}</span> <span class="w w2 reveal" data-at="0.27" data-i18n="hero.l2">${esc(fr("hero.l2"))}</span> <span class="w w3 reveal" data-at="0.38" data-i18n="hero.l3">${esc(fr("hero.l3"))}</span><span class="sr">LES ÉLITES PUBLISHING HOUSE</span></h1>
-          <div class="aw-intro panel-hero reveal" data-at="0.5">
-            ${T("p", "hero.badge", 'class="kicker"')}
-            ${T("p", "hero.quote", 'class="hero-quote"')}
-            ${T("p", "hero.sub", 'class="lead"')}
-            <div class="ctas">
-              <a class="btn btn-gold" href="catalogue.html" data-i18n="hero.cta1">${esc(fr("hero.cta1"))}</a>
-              <a class="btn btn-ghost" href="manuscrit.html" data-i18n="nav.submit">${esc(fr("nav.submit"))}</a>
-            </div>
-          </div>
-          <p class="j-tag reveal" data-at="0.02"><b data-i18n="j.title">${esc(fr("j.title"))}</b> <span data-i18n="j.sub">${esc(fr("j.sub"))}</span></p>
-          <p class="scroll-hint reveal" data-out="0.2"><span data-i18n="hero.scroll">${esc(fr("hero.scroll"))}</span><i></i></p>
+          <p class="scroll-hint reveal" data-out="0.25"><span data-i18n="hero.scroll">${esc(fr("hero.scroll"))}</span><i></i></p>
         </div>
       </div>
     </section>
 
-    <section class="chapter ch-house" id="maison" data-len="3.4" data-scene="1" data-steps="2">
+    <section class="chapter" id="maison" data-len="2.8">
       <div class="pin">
         <div class="panel panel-side panel-wide">
-          ${chap("j.c2")}
           ${T("p", "about.badge", 'class="kicker"')}
-          <div class="hs hs1">
           ${T("h2", "about.title", 'class="title reveal" data-at="0.04"')}
           ${T("p", "about.quote", 'class="quote reveal" data-at="0.1"')}
           ${T("p", "about.body", 'class="body reveal" data-at="0.16"')}
-          </div>
-          <div class="hs hs2">
-          <ul class="axes axes-rich">${[1, 2, 3, 4].map((i) => `<li class="reveal" data-at="${(0.5 + i * 0.07).toFixed(2)}"><b>0${i}</b><span><strong data-i18n="about.p${i}t">${esc(fr(`about.p${i}t`))}</strong> <em data-i18n="about.p${i}">${esc(fr(`about.p${i}`))}</em></span></li>`).join("")}</ul>
-          <p class="reveal founded" data-at="0.86"><span class="big">2025</span> <span data-i18n="about.founded">${esc(fr("about.founded"))}</span></p>
-          </div>
+          <ul class="axes axes-rich">${[1, 2, 3, 4].map((i) => `<li class="reveal" data-at="${(0.24 + i * 0.07).toFixed(2)}"><b>0${i}</b><span><strong data-i18n="about.p${i}t">${esc(fr(`about.p${i}t`))}</strong> <em data-i18n="about.p${i}">${esc(fr(`about.p${i}`))}</em></span></li>`).join("")}</ul>
+          <p class="reveal founded" data-at="0.6"><span class="big">2025</span> <span data-i18n="about.founded">${esc(fr("about.founded"))}</span></p>
+          <a class="btn btn-ghost reveal" data-at="0.64" href="maison.html#mission" data-i18n="about.cta">${esc(fr("about.cta"))}</a>
         </div>
         <div class="home-mq">${marquee()}</div>
       </div>
     </section>
 
-    <section class="chapter ch-pillars" id="piliers" data-len="4.4" data-scene="2" data-steps="4">
-      <div class="pin">
-        <div class="pil-head">
-          ${chap("j.c3")}
-          ${T("p", "mission.badge", 'class="kicker"')}
-          ${T("h2", "mission.title", 'class="title"')}
-        </div>
-        <ol class="pils">${[1, 2, 3, 4].map((i) => `<li class="pil pil-${i}" data-n="${i}">${pillarArt[i - 1]}<b class="pil-num">0${i}</b><h3 data-i18n="mission.m${i}t">${esc(fr(`mission.m${i}t`))}</h3><p data-i18n="mission.m${i}">${esc(fr(`mission.m${i}`))}</p></li>`).join("")}</ol>
-        ${T("p", "mission.motto", 'class="pil-motto"')}
-      </div>
-    </section>
-
-    <section class="chapter ch-readers" id="lectorat" data-len="2.8" data-scene="5">
-      <div class="pin">
-        <div class="rd-head">
-          ${chap("j.c4")}
-          ${T("p", "read.badge", 'class="kicker"')}
-          ${T("h2", "read.title", 'class="title reveal" data-at="0.02"')}
-        </div>
-        <ul class="rds">${readers}</ul>
-        ${T("p", "mission.quote", 'class="rd-quote reveal" data-at="0.66"')}
-      </div>
-    </section>
-
-    <section class="chapter ch-library" id="bibliotheque" data-len="3.4" data-scene="3">
+    <section class="chapter" id="bibliotheque" data-len="3">
       <div class="pin">
         <div class="panel panel-top">
-          ${chap("j.c5")}
           ${T("p", "pub.badge", 'class="kicker"')}
           ${T("h2", "pub.title", 'class="title reveal" data-at="0.02"')}
-          ${T("p", "pub.sub", 'class="body reveal" data-at="0.06"')}
+          ${T("p", "pub.sub", 'class="body reveal" data-at="0.08"')}
         </div>
-        <div class="shelf-wrap lib-track"><div class="shelf" id="shelf"></div></div>
-        <div class="feat reveal" data-at="0.55">
-          <a class="feat-cover" href="livres/${feat.id}.html" tabindex="-1" aria-hidden="true"><img src="${feat.cover}" alt="" loading="lazy" width="300" height="450"></a>
-          <div class="feat-txt">
-            ${T("p", "pub.featured", 'class="kicker"')}
-            <h3 data-i18n="book.${feat.id}.title">${esc(feat.fr.title)}</h3>
-            <p class="feat-by"><span data-i18n="pub.by">${esc(fr("pub.by"))}</span> ${esc(fa.name)}</p>
-            <p class="feat-desc" data-i18n="book.${feat.id}.desc">${esc(feat.fr.desc || "")}</p>
-            <div class="ctas"><a class="btn btn-gold" href="livres/${feat.id}.html" data-i18n="pub.more">${esc(fr("pub.more"))}</a>${feat.buy ? `<a class="btn btn-ghost" href="${esc(feat.buy.url)}" target="_blank" rel="noopener" data-i18n="pub.buy">${esc(fr("pub.buy"))}</a>` : ""}</div>
-          </div>
-        </div>
+        <div class="shelf-wrap reveal" data-at="0.12"><div class="shelf" id="shelf"></div></div>
         <div class="pois reveal" data-at="0.2">
           <button type="button" class="poi" data-open="books"><b>01</b><span data-i18n="lib.poi1">Nos publications</span></button>
           <button type="button" class="poi" data-open="authors"><b>02</b><span data-i18n="lib.poi2">Nos auteurs</span></button>
@@ -321,46 +237,41 @@ const dust = () => `<div class="dust" aria-hidden="true">${Array.from({ length: 
       </div>
     </section>
 
-    <section class="chapter ch-forge" id="atelier" data-len="7" data-scene="4" data-steps="9">
+    <section class="chapter" id="atelier" data-len="3">
       <div class="pin">
-        <div class="forge-head">
-          ${chap("j.c6")}
+        <div class="panel panel-side">
           ${T("p", "svc.badge", 'class="kicker"')}
-          ${T("h2", "svc.title", 'class="title"')}
-          ${T("p", "svc.sub", 'class="body forge-sub"')}
+          ${T("h2", "svc.title", 'class="title reveal" data-at="0.02"')}
+          <ol class="steps">${[1, 2, 3, 4].map((i) => `<li class="reveal" data-at="${(0.08 + i * 0.12).toFixed(2)}"><b>${["I", "II", "III", "IV"][i - 1]}</b><span data-i18n="svc.s${i}">${esc(fr(`svc.s${i}`))}</span></li>`).join("")}</ol>
+          <div class="reveal" data-at="0.62"><ul class="services" id="services">${D.services.map((s) => `<li data-svc="${s.id}">${esc(s.fr[0])}</li>`).join("")}</ul>
+          <a class="link-more" href="services.html"><span data-i18n="pub.more">${esc(fr("pub.more"))}</span> →</a></div>
         </div>
-        <div class="forge" aria-hidden="true">
-          <div class="doc">
-            <i class="ln l1"></i><i class="ln l2"></i><i class="ln l3"></i><i class="ln l4"></i><i class="ln l5"></i><i class="ln l6"></i><i class="ln l7"></i>
-            <i class="mk m1"></i><i class="mk m2"></i><i class="mk m3"></i>
-            <i class="note n1"></i><i class="note n2"></i>
-            <i class="fix x1"></i><i class="fix x2"></i>
-            <i class="grid"></i><i class="cv-title"></i><i class="cv-name"></i><i class="cv-emblem"><img src="assets/brand/emblem-gold.png" alt="" width="60" height="38"></i>
-            <i class="pg pg-l"></i><i class="pg pg-r"></i><i class="folio"></i>
-            <i class="reg"><i></i><i></i><i></i></i>
-          </div>
-          <div class="fin"><i class="fin-book"><img src="assets/brand/emblem-gold.png" alt="" width="70" height="44"></i><i class="fin-screen"></i></div>
-          <div class="globe"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52"/><ellipse cx="60" cy="60" rx="22" ry="52"/><ellipse cx="60" cy="60" rx="42" ry="52"/><path d="M8 60h104M14 34h92M14 86h92"/></svg></div>
-          <div class="promo"><i class="pr-post"></i><i class="pr-ad"></i><i class="pr-poster"></i></div>
-        </div>
-        <ol class="forge-steps" id="services">${forge}</ol>
-        <div class="forge-cta panel-cta reveal" data-at="0.93">
+        <button type="button" class="desk reveal" data-at="0.05" id="desk" aria-haspopup="dialog">
+          <span class="sr" data-i18n="lab.desk">Ouvrir le manuscrit</span>
+          <span class="ms" aria-hidden="true"><i class="pg"></i><i class="pg"></i><i class="pg"></i><i class="pg"></i><i class="pg"></i><i class="bk"><i class="bk-front"><img src="assets/brand/emblem-gold.png" alt=""></i><i class="bk-spine"></i></i></span>
+        </button>
+        <div class="panel panel-cta reveal" data-at="0.72">
           ${T("p", "svc.ctaTitle", 'class="ask"')}
+          ${T("p", "svc.ctaDesc", 'class="body"')}
           <div class="ctas"><a class="btn btn-gold" href="manuscrit.html" data-i18n="svc.cta">${esc(fr("svc.cta"))}</a><a class="btn btn-ghost" href="services.html" data-i18n="nav.services">${esc(fr("nav.services"))}</a></div>
           <p class="fine" data-i18n="lab.note">Séquence illustrative du processus éditorial — pas une réalisation client.</p>
         </div>
       </div>
     </section>
 
-    <section class="chapter ch-story" id="recit" data-len="2.2" data-scene="6">
+    <section class="chapter" id="observatoire" data-len="2">
       <div class="pin">
-        <div class="story">
-          <div class="sheet" aria-hidden="true"><i class="fold f1"></i><i class="fold f2"></i><i class="fold f3"></i></div>
-          ${chap("j.c7")}
-          ${T("h2", "j.story", 'class="display story-title reveal" data-at="0.2"')}
-          ${T("p", "j.storySub", 'class="lead reveal" data-at="0.3"')}
-          <ol class="story-steps reveal" data-at="0.4">${fr("j.steps").map((_, i) => `<li><b>0${i + 1}</b><span data-i18n="j.steps.${i}">${esc(fr(`j.steps.${i}`))}</span></li>`).join("")}</ol>
-          <div class="ctas reveal" data-at="0.5"><a class="btn btn-gold" href="manuscrit.html" data-i18n="j.start">${esc(fr("j.start"))}</a><a class="btn btn-ghost" href="contact.html" data-i18n="obs.cta3">Contacter notre équipe</a></div>
+        <div class="panel panel-final">
+          ${T("p", "mission.badge", 'class="kicker"')}
+          <p class="final-mark reveal" data-at="0.05">LES ÉLITES</p>
+          <p class="motto reveal" data-at="0.1"><span data-i18n="hero.l1">${esc(fr("hero.l1"))}</span> <span data-i18n="hero.l2">${esc(fr("hero.l2"))}</span> <span data-i18n="hero.l3">${esc(fr("hero.l3"))}</span></p>
+          ${T("p", "mission.motto", 'class="line reveal" data-at="0.2"')}
+          ${T("p", "mission.quote", 'class="line line-sm reveal" data-at="0.3"')}
+          <div class="ctas reveal" data-at="0.45">
+            <a class="btn btn-gold" href="manuscrit.html" data-i18n="obs.cta1">Publier mon livre</a>
+            <a class="btn btn-ghost" href="catalogue.html" data-i18n="obs.cta2">Découvrir le catalogue</a>
+            <a class="btn btn-ghost" href="contact.html" data-i18n="obs.cta3">Contacter notre équipe</a>
+          </div>
         </div>
       </div>
     </section>
@@ -377,7 +288,7 @@ const dust = () => `<div class="dust" aria-hidden="true">${Array.from({ length: 
     </section>
   </main>`;
   out("index.html", shell({
-    title: "LES ÉLITES PUBLISHING HOUSE — Le Voyage d’une Idée · Former. Éveiller. Transformer.",
+    title: "LES ÉLITES PUBLISHING HOUSE — Former. Éveiller. Transformer.",
     desc: fr("hero.sub"), path: "/", page: "index.html", body, immersive: true,
     jsonld: { "@context": "https://schema.org", "@type": "Organization", name: D.site.name, url: ORIGIN + "/", logo: ORIGIN + "/assets/brand/logo-full.png", email: D.site.contact.email, telephone: D.site.contact.phone, foundingDate: String(D.site.founded), address: { "@type": "PostalAddress", addressLocality: "Seattle", addressRegion: "WA", addressCountry: "US" } },
     scripts: `\n  <script src="experience.js?${V}"></script>`,
@@ -634,84 +545,38 @@ const contactForm = () => `<form class="form" id="contactForm" data-kind="contac
       ${dust()}
       <div class="wrap narrow">
         <p class="kicker" data-reveal data-i18n="lab.kicker">L’Atelier des Auteurs</p>
-        <p class="chap-label" data-i18n="j.c7">${esc(fr("j.c7"))}</p>
-        <h1 class="title title-xl" data-split data-i18n="j.story">${esc(fr("j.story"))}</h1>
-        ${T("p", "j.storySub", 'class="lead left" data-reveal style="--delay:.2s"')}
+        <h1 class="title title-xl" data-split data-i18n="m.title">Soumettre un manuscrit</h1>
         ${T("p", "ct.panelDesc", 'class="lead left" data-reveal style="--delay:.3s"')}
         <p class="inbox" data-reveal style="--delay:.4s"><span data-i18n="m.inbox">${esc(fr("m.inbox"))}</span> <a href="mailto:${esc(D.site.contact.manuscripts)}">${esc(D.site.contact.manuscripts)}</a></p>
       </div>
     </section>
     <section class="wrap narrow" data-reveal>
-      <form class="form wiz" id="msForm" data-kind="manuscript" novalidate>
-        <div class="wiz-bar" aria-hidden="true"><ol>${fr("j.steps").map((_, i) => `<li data-w="${i + 1}"><b>0${i + 1}</b><span data-i18n="j.steps.${i}">${esc(fr(`j.steps.${i}`))}</span></li>`).join("")}</ol></div>
-        <p class="wiz-count" aria-live="polite" data-wcount></p>
-
-        <fieldset class="wstep" data-wstep="1">
-          <legend data-i18n="j.steps.0">${esc(fr("j.steps.0"))}</legend>
-          <div class="grid2">
-            <label><span data-i18n="f.name">Nom complet</span><input name="name" required maxlength="120" autocomplete="name"></label>
-            <label><span data-i18n="f.email">Adresse email</span><input name="email" type="email" required maxlength="200" autocomplete="email"></label>
-          </div>
-          <div class="grid2">
-            <label><span data-i18n="f.phone">Téléphone (facultatif)</span><input name="phone" type="tel" maxlength="40" autocomplete="tel"></label>
-            <label><span data-i18n="f.country">Pays</span><input name="country" required maxlength="80" autocomplete="country-name"></label>
-          </div>
-          <label><span data-i18n="w.commLang">${esc(fr("w.commLang"))}</span><select name="comm_lang"><option value="fr">Français</option><option value="en">English</option><option value="other" data-i18n="w.other">${esc(fr("w.other"))}</option></select></label>
-        </fieldset>
-
-        <fieldset class="wstep" data-wstep="2">
-          <legend data-i18n="j.steps.1">${esc(fr("j.steps.1"))}</legend>
-          <label><span data-i18n="m.mtitle">Titre du manuscrit</span><input name="title" required maxlength="200"></label>
-          <div class="grid2">
-            <label><span data-i18n="m.genre">Genre</span><input name="genre" required maxlength="80" list="genres"></label>
-            <label><span data-i18n="m.lang">Langue du manuscrit</span><input name="language" required maxlength="60" list="langs"></label>
-          </div>
-          <datalist id="genres">${D.collections.map((c) => `<option value="${esc(c.fr)}">`).join("")}<option value="Essai"><option value="Témoignage / Biographie"><option value="Théologie"></datalist>
-          <datalist id="langs"><option value="Français"><option value="English"><option value="Lingala"><option value="Swahili"><option value="Kikongo"><option value="Português"></datalist>
-          <label><span data-i18n="m.summary">Résumé du projet</span><textarea name="summary" required maxlength="3000" rows="5"></textarea></label>
-          <div class="grid2">
-            <label><span data-i18n="w.pages">${esc(fr("w.pages"))}</span><input name="length" maxlength="60" inputmode="numeric"></label>
-            <label><span data-i18n="w.status">${esc(fr("w.status"))}</span><select name="ms_status"><option value=""></option>${["idea", "draft", "first-draft", "revised", "ready"].map((v, i) => `<option value="${v}" data-i18n="w.st.${i}">${esc(fr(`w.st.${i}`))}</option>`).join("")}</select></label>
-          </div>
-          <fieldset class="checks"><legend data-i18n="w.readers">${esc(fr("w.readers"))}</legend>${fr("read.items").map((r, i) => `<label class="check"><input type="checkbox" name="readership" value="${esc(r)}"><span data-i18n="read.items.${i}">${esc(r)}</span></label>`).join("")}</fieldset>
-        </fieldset>
-
-        <fieldset class="wstep" data-wstep="3">
-          <legend data-i18n="j.steps.2">${esc(fr("j.steps.2"))}</legend>
-          <fieldset class="checks"><legend data-i18n="w.needs">${esc(fr("w.needs"))}</legend>${D.services.map((s) => `<label class="check"><input type="checkbox" name="services" value="${s.id}"><span data-i18n="svc.${s.id}.t">${esc(s.fr[0])}</span></label>`).join("")}<label class="check check-wide"><input type="checkbox" name="services" value="unsure"><span data-i18n="w.unsure">${esc(fr("w.unsure"))}</span></label></fieldset>
-          <label><span data-i18n="m.more">Message complémentaire</span><textarea name="message" maxlength="3000" rows="3"></textarea></label>
-        </fieldset>
-
-        <fieldset class="wstep" data-wstep="4">
-          <legend data-i18n="j.steps.3">${esc(fr("j.steps.3"))}</legend>
-          <label class="drop" data-drop><input name="file" type="file" required accept=".pdf,.docx,.doc,.odt,.rtf"><span class="drop-ico" aria-hidden="true"></span><strong data-i18n="w.drop">${esc(fr("w.drop"))}</strong><small data-i18n="w.formats">${esc(fr("w.formats"))}</small><em class="drop-file" data-file></em></label>
-        </fieldset>
-
-        <fieldset class="wstep" data-wstep="5">
-          <legend data-i18n="j.steps.4">${esc(fr("j.steps.4"))}</legend>
-          <p class="body" data-i18n="w.review">${esc(fr("w.review"))}</p>
-          <dl class="review" data-review></dl>
-          <p class="fine conf" data-i18n="w.conf">${esc(fr("w.conf"))}</p>
-          <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
-          <label class="check"><input type="checkbox" name="authorized" required><span data-i18n="w.authorized">${esc(fr("w.authorized"))}</span></label>
-          <label class="check"><input type="checkbox" name="consent" required><span><span data-i18n="f.consent">J’accepte que mes données soient utilisées pour traiter ma demande, conformément à la politique de confidentialité.</span> <a href="confidentialite.html" data-i18n="foot.privacy">Confidentialité</a></span></label>
-        </fieldset>
-
-        <div class="wiz-up" data-up hidden><div class="bar"><i data-upbar></i></div><p data-uptxt></p><button type="button" class="btn btn-ghost btn-sm" data-retry hidden data-i18n="w.retry">${esc(fr("w.retry"))}</button></div>
-        <div class="wiz-nav">
-          <button type="button" class="btn btn-ghost" data-back data-i18n="w.back">${esc(fr("w.back"))}</button>
-          <button type="button" class="btn btn-gold" data-next data-i18n="w.next">${esc(fr("w.next"))}</button>
-          <button class="btn btn-gold" type="submit" data-i18n="m.send">Envoyer mon manuscrit</button>
+      <form class="form" id="msForm" data-kind="manuscript" novalidate>
+        <div class="grid2">
+          <label><span data-i18n="f.name">Nom complet</span><input name="name" required maxlength="120" autocomplete="name"></label>
+          <label><span data-i18n="f.email">Adresse email</span><input name="email" type="email" required maxlength="200" autocomplete="email"></label>
         </div>
+        <div class="grid2">
+          <label><span data-i18n="f.phone">Téléphone (facultatif)</span><input name="phone" type="tel" maxlength="40" autocomplete="tel"></label>
+          <label><span data-i18n="f.country">Pays</span><input name="country" required maxlength="80" autocomplete="country-name"></label>
+        </div>
+        <label><span data-i18n="m.mtitle">Titre du manuscrit</span><input name="title" required maxlength="200"></label>
+        <div class="grid2">
+          <label><span data-i18n="m.genre">Genre</span><input name="genre" required maxlength="80" list="genres"></label>
+          <label><span data-i18n="m.lang">Langue du manuscrit</span><input name="language" required maxlength="60" list="langs"></label>
+        </div>
+        <datalist id="genres">${D.collections.map((c) => `<option value="${esc(c.fr)}">`).join("")}<option value="Essai"><option value="Témoignage / Biographie"><option value="Théologie"></datalist>
+        <datalist id="langs"><option value="Français"><option value="English"><option value="Lingala"><option value="Swahili"><option value="Kikongo"><option value="Português"></datalist>
+        <label><span data-i18n="m.summary">Résumé du projet</span><textarea name="summary" required maxlength="3000" rows="6"></textarea></label>
+        <div class="grid2">
+          <label><span data-i18n="m.length">Nombre de mots ou de pages</span><input name="length" maxlength="60"></label>
+          <label><span data-i18n="m.file">Fichier du manuscrit (PDF, DOCX, DOC, ODT, RTF — 20 Mo max.)</span><input name="file" type="file" required accept=".pdf,.docx,.doc,.odt,.rtf"></label>
+        </div>
+        <label><span data-i18n="m.more">Message complémentaire</span><textarea name="message" maxlength="3000" rows="3"></textarea></label>
+        <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+        <label class="check"><input type="checkbox" name="consent" required><span><span data-i18n="f.consent">J’accepte que mes données soient utilisées pour traiter ma demande, conformément à la politique de confidentialité.</span> <a href="confidentialite.html" data-i18n="foot.privacy">Confidentialité</a></span></label>
+        <button class="btn btn-gold" type="submit" data-i18n="m.send">Envoyer mon manuscrit</button>
         <p class="form-status" role="status" aria-live="polite"></p>
-
-        <div class="wstep wiz-done" data-wstep="6" hidden tabindex="-1">
-          <div class="done-anim" aria-hidden="true"><i class="d-sheet"></i><i class="d-book"><img src="assets/brand/emblem-gold.png" alt="" width="60" height="38"></i></div>
-          <h2 class="title" data-i18n="w.done">${esc(fr("w.done"))}</h2>
-          <p class="done-ref"><span data-i18n="w.ref">${esc(fr("w.ref"))}</span> <strong data-ref></strong></p>
-          <p class="body" data-i18n="w.doneSub">${esc(fr("w.doneSub"))}</p>
-          <p class="fine" data-mailed hidden data-i18n="w.mailSent">${esc(fr("w.mailSent"))}</p>
-        </div>
       </form>
       <h2 class="sub" data-i18n="m.statusTitle">Les étapes de votre soumission</h2>
       <ol class="status-track"><li data-i18n="st.received">Reçu</li><li data-i18n="st.review">En évaluation</li><li data-i18n="st.info">Informations complémentaires</li><li data-i18n="st.decision">Décision communiquée</li></ol>
@@ -737,21 +602,6 @@ const contactForm = () => `<form class="form" id="contactForm" data-kind="contac
   </div></main>`;
   out("confidentialite.html", shell({ title: "Confidentialité — LES ÉLITES PUBLISHING HOUSE", desc: "Comment LES ÉLITES traite les données de ses formulaires.", path: "/confidentialite", page: "", body }));
 }
-
-// ---------- data/overrides.js : the dashboard's catalogue edits, for the browser ----------
-out("data/overrides.js", `/* Generated by scripts/build-pages.mjs from data/overrides.json (editorial dashboard). Do not edit. */
-(function () {
-  var O = ${JSON.stringify(OV).replace(/</g, "\\u003c")};
-  var D = window.LE_DATA; if (!D || !O.books) return;
-  D.books.forEach(function (b) {
-    var e = O.books[b.id]; if (!e) return;
-    ['fr', 'en'].forEach(function (l) { if (e[l]) for (var k in e[l]) b[l][k] = e[l][k]; });
-    if (e.buy === null) delete b.buy; else if (e.buy) b.buy = e.buy;
-    if (e.languages && e.languages.length) b.languages = e.languages;
-    if (e.price !== undefined) b.price = e.price;
-  });
-})();
-`);
 
 // ---------- sitemap ----------
 {

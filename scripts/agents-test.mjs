@@ -19,7 +19,7 @@ const ok = (c, m) => { console.log((c ? "  ✓ " : "  ✗ ") + m); if (!c) faile
 // ------------------------------------------------------------------ fake world
 const tables = { manuscript_submissions: [], submission_events: [], ai_jobs: [], contact_messages: [] };
 const storage = new Map(); // "bucket/path" -> Buffer
-const calls = { anthropic: [], manus: [], emails: [], received: [], authors: [], kicks: 0 };
+const calls = { anthropic: [], manus: [], emails: [], received: [], kicks: 0 };
 let manusPolls = 0;
 const keyViolations = [];
 
@@ -50,8 +50,6 @@ const server = http.createServer(async (req, res) => {
   if (m) {
     const t = tables[m[1]];
     if (req.method === "GET") return send(res, 200, filterRows(t, u.searchParams));
-    const NEW_COLS = ["comm_lang", "ms_status", "readership", "services", "authorized"];
-    if (req.method === "POST" && m[1] === "manuscript_submissions" && global.NO_0003 && NEW_COLS.some((c) => c in JSON.parse(body))) return send(res, 400, { code: "PGRST204", message: "Could not find the column" });
     if (req.method === "POST") { const row = { id: randomUUID(), created_at: new Date().toISOString(), updated_at: new Date().toISOString(), edit_status: m[1] === "ai_jobs" ? "pending" : undefined, design_status: m[1] === "ai_jobs" ? "pending" : undefined, edit_done: 0, design_nudges: 0, ...JSON.parse(body) }; t.push(row); return send(res, 201, [row]); }
     if (req.method === "PATCH") { const rows = filterRows(t, u.searchParams); const patch = JSON.parse(body); rows.forEach((r) => Object.assign(r, patch, { updated_at: new Date().toISOString() })); return send(res, 200, rows); }
   }
@@ -91,7 +89,7 @@ const server = http.createServer(async (req, res) => {
   if (p === "/files/cover.png") return send(res, 200, Buffer.from("\x89PNG fake cover"), "image/png");
   if (p === "/files/back.txt") return send(res, 200, "Texte de 4e de couverture.", "text/plain");
   // ---- Resend
-  if (p === "/emails") { const e = JSON.parse(body); (/Agents IA/.test(e.subject) ? calls.emails : e.to?.[0] === "leselitespublishinghouse@gmail.com" ? calls.received : calls.authors).push({ auth: req.headers.authorization, body: e }); return send(res, 200, { id: "email_1" }); }
+  if (p === "/emails") { const e = JSON.parse(body); (/Agents IA/.test(e.subject) ? calls.emails : calls.received).push({ auth: req.headers.authorization, body: e }); return send(res, 200, { id: "email_1" }); }
   // ---- our own functions (kick → background worker, async like Netlify)
   if (p === "/.netlify/functions/ai-agents-background") {
     calls.kicks++;
@@ -132,7 +130,7 @@ const paras = Array.from({ length: 40 }, (_, i) => `Chapitre ${i + 1}. ` + "La f
 const docx = Buffer.from(await Packer.toBuffer(new Document({ sections: [{ children: paras.map((t) => new Paragraph(t)) }] })));
 
 const post = (body) => submit(new Request(BASE + "/api/submit", { method: "POST", headers: { "content-type": "application/json", host: new URL(BASE).host, "x-nf-client-connection-ip": "1.2.3.4" }, body: JSON.stringify(body) })).then(async (r) => ({ status: r.status, ...(await r.json()) }));
-const form = { kind: "manuscript", name: "Auteur Test", email: "auteur@example.com", country: "France", title: "Le Livre Témoin", genre: "Foi & Inspiration", language: "Français", summary: "Un essai sur la foi et l'intelligence.", length: "4000 mots", consent: true, authorized: true, comm_lang: "fr", ms_status: "ready", readership: ["Théologiens et pasteurs", "Étudiants et jeunes leaders"], services: ["correction", "couverture", "hack"], file: { name: "livre.docx", size: docx.length, type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" } };
+const form = { kind: "manuscript", name: "Auteur Test", email: "auteur@example.com", country: "France", title: "Le Livre Témoin", genre: "Foi & Inspiration", language: "Français", summary: "Un essai sur la foi et l'intelligence.", length: "4000 mots", consent: true, file: { name: "livre.docx", size: docx.length, type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" } };
 
 console.log("submission → agents start");
 const r1 = await post(form);
@@ -143,24 +141,12 @@ const r2 = await post({ kind: "manuscript-done", ref: r1.ref, claim: r1.claim })
 ok(r2.ok && r2.agents === "started", `manuscript-done → agents ${r2.agents}`);
 ok(tables.manuscript_submissions[0].ai_consent === true, "agents run by default (form has no AI box)");
 
-console.log("6-step form answers");
-const row0 = tables.manuscript_submissions[0];
-ok(row0.authorized === true && row0.ms_status === "ready" && row0.comm_lang === "fr", "authorisation, manuscript status and language stored");
-ok(JSON.stringify(row0.services) === JSON.stringify(["correction", "couverture"]), "only known services are stored (an unknown id is dropped)");
-ok(row0.readership === "Théologiens et pasteurs; Étudiants et jeunes leaders", "intended readership stored");
-const rNoAuth = await post({ ...form, email: "noauth@example.com", authorized: false });
-ok(rNoAuth.status === 422 && rNoAuth.fields?.authorized === "required", "submission refused without the authorisation box");
-
 console.log("submission e-mail to the house");
 const rec = calls.received[0]?.body || {};
 ok(calls.received.length === 1 && rec.to?.[0] === "leselitespublishinghouse@gmail.com", "manuscript e-mailed to leselitespublishinghouse@gmail.com at once");
 ok(rec.reply_to === "auteur@example.com", "Reply goes to the author");
 ok(rec.attachments?.[0]?.filename === "livre.docx" && Buffer.from(rec.attachments[0].content, "base64").equals(docx), "the manuscript file itself is attached");
 ok(/Le Livre Témoin/.test(rec.subject) && /lien privé, 7 jours/.test(rec.text) && /Agents IA : lancés/.test(rec.text), "subject names the book; private link; agents status");
-ok(/Services souhaités : correction, couverture/.test(rec.text) && /État du manuscrit : ready/.test(rec.text), "the house e-mail lists the author's answers");
-const au = calls.authors[0]?.body || {};
-ok(calls.authors.length === 1 && au.to?.[0] === "auteur@example.com" && /a bien été reçu/.test(au.subject) && au.text.includes(r1.ref) && /5 jours ouvrables/.test(au.text), "confirmation e-mail to the author, with the reference");
-ok(r2.author_mailed === true, "the page is told the confirmation e-mail went out");
 
 console.log("Make hand-off (optional)");
 const mk = makeCalls[0]?.body || {};
@@ -228,13 +214,6 @@ process.env.SUPABASE_URL = goodUrl + "/rest/v1/";
 const rp = await post({ ...form, email: "path@example.com" });
 ok(rp.ok && rp.upload?.url?.startsWith(goodUrl + "/storage/v1/"), "a pasted /rest/v1 is ignored: requests still reach the project");
 process.env.SUPABASE_URL = goodUrl;
-
-console.log("database without migration 0003");
-global.NO_0003 = true;
-const rOld = await post({ ...form, email: "old@example.com" });
-const oldRow = tables.manuscript_submissions.find((r) => r.email === "old@example.com");
-ok(rOld.ok && oldRow && !("services" in oldRow) && /Services souhaités : correction, couverture/.test(oldRow.message || "") && /Autorisé à soumettre : oui/.test(oldRow.message || ""), "answers folded into the message, nothing lost");
-global.NO_0003 = false;
 
 console.log("explicit opt-out → no AI");
 const before = { a: calls.anthropic.length, m: calls.manus.length };

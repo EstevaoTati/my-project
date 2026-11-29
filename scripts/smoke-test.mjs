@@ -76,86 +76,44 @@ console.log("desktop experience" + (MEDIA ? " (with media)" : " (no media → pa
   ok(await p.locator(".stage").isVisible(), "stage rendered");
   if (MEDIA) {
     const lazy = await p.evaluate(() => [...document.querySelectorAll(".scene video")].map((v) => (v.getAttribute("src") ? 1 : 0)).join(""));
-    // Chapter 1 plays in the dark "void" (no clip); chapter 2's clip preloads.
-    ok(lazy === "10000", `only the next chapter's clip downloads on load (${lazy})`);
+    ok(lazy === "11000", `only the current and next scene download on load (${lazy})`);
   }
-  // The seven chapters, each on its own scene.
-  const journey = [["eveil", 6], ["maison", 1], ["piliers", 2], ["lectorat", 5], ["bibliotheque", 3], ["atelier", 4], ["recit", 6]];
-  for (const [i, [id, sc]] of journey.entries()) {
+  const ids = ["arrivee", "maison", "bibliotheque", "atelier", "observatoire"];
+  for (const [i, id] of ids.entries()) {
     await scrollToChapter(p, id, 0.5);
     const cur = await p.evaluate(() => document.documentElement.dataset.scene);
-    ok(cur === String(i + 1), `chapter ${i + 1} (${id}) becomes active`);
-    const op = await p.evaluate((n) => getComputedStyle(document.querySelector(`.scene.s${n}`)).opacity, sc);
-    ok(+op > 0.99, `chapter ${i + 1} shows its scene ${sc} (opacity ${op})`);
+    ok(cur === String(i + 1), `scene ${i + 1} (${id}) becomes active`);
+    const op = await p.evaluate((n) => getComputedStyle(document.querySelector(`.scene.s${n}`)).opacity, i + 1);
+    ok(+op > 0.99, `scene ${i + 1} layer fully visible (opacity ${op})`);
     if (SHOTS) await p.screenshot({ path: `${SHOTS}/desktop-${i + 1}-${id}.png` });
   }
   ok(await p.evaluate(() => !document.querySelector(".rail, #rail")), "no scroll-progress rail on screen");
-
-  // 01 · the book opens and the three verbs land, driven by the scroll
-  await scrollToChapter(p, "eveil", 0);
-  const shut = await p.evaluate(() => getComputedStyle(document.querySelector(".hb-cover")).transform);
-  await scrollToChapter(p, "eveil", 0.45);
-  const open = await p.evaluate(() => getComputedStyle(document.querySelector(".hb-cover")).transform);
-  ok(shut !== open && open !== "none", "scrolling opens the book (cover rotates)");
-  ok(await p.locator(".aw-words .w.on").count() === 3, "SHAPE. ENLIGHTEN. TRANSFORM. revealed in turn");
-  await scrollToChapter(p, "eveil", 0.75);
-  ok(await p.locator('.aw-intro a[href="manuscrit.html"]').isVisible() && await p.locator('.aw-intro a[href="catalogue.html"]').isVisible(), "hero shows both calls to action");
-
-  // threshold cross-fade between two chapters with different scenes
+  // threshold cross-fade
   await scrollToChapter(p, "maison", 0.95);
-  const fade = await p.evaluate(() => +document.querySelector(".scene.s2").style.opacity);
-  ok(fade > 0.2 && fade < 1, `doorway cross-fade into the next chapter (next scene opacity ${fade.toFixed(2)})`);
+  const fade = await p.evaluate(() => +document.querySelector(".scene.s3").style.opacity);
+  ok(fade > 0.2 && fade < 1, `doorway cross-fade into the library (next scene opacity ${fade.toFixed(2)})`);
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/desktop-threshold.png` });
 
-  // 02 · two stages; reveals are reversible
-  await scrollToChapter(p, "maison", 0.92);
+  // reveals are reversible
+  await scrollToChapter(p, "maison", 0.7);
   const onFwd = await p.locator("#maison .axes li.on").count();
   await scrollToChapter(p, "maison", 0.05);
   const onBack = await p.locator("#maison .axes li.on").count();
-  ok(onFwd === 4 && onBack === 0, `commitments reveal, and reverse on scroll back (${onFwd} → ${onBack})`);
-
-  // 03 · one pillar at a time
-  await scrollToChapter(p, "piliers", 0.1);
-  const s1 = await p.evaluate(() => [document.getElementById("piliers").dataset.step, [...document.querySelectorAll(".pil")].filter((e) => +getComputedStyle(e).opacity > 0.5).length]);
-  await scrollToChapter(p, "piliers", 0.92);
-  const s4 = await p.evaluate(() => document.getElementById("piliers").dataset.step);
-  ok(s1[0] === "1" && s4 === "4", `pillars advance with the scroll (step ${s1[0]} → ${s4})`);
-
-  // 05 · library → featured book
-  await scrollToChapter(p, "bibliotheque", 0.3);
-  const shelfOn = await p.evaluate(() => +getComputedStyle(document.querySelector(".lib-track")).opacity);
-  await scrollToChapter(p, "bibliotheque", 0.85);
-  const shelfOff = await p.evaluate(() => +getComputedStyle(document.querySelector(".lib-track")).opacity);
-  ok(shelfOn > 0.9 && shelfOff < 0.1 && await p.locator(".feat.on").count() === 1, `the shelf gives way to the featured book (${shelfOn.toFixed(2)} → ${shelfOff.toFixed(2)})`);
-  ok(await p.locator('.feat a[href="https://a.co/d/0h9yuEtI"]').count() === 1, "featured book carries its real purchase link");
-
-  // 06 · nine transformations, then the call to submit
-  await scrollToChapter(p, "atelier", 0.05);
-  const f1 = await p.evaluate(() => document.getElementById("atelier").dataset.step);
-  await scrollToChapter(p, "atelier", 0.5);
-  const f5 = await p.evaluate(() => document.getElementById("atelier").dataset.step);
-  await scrollToChapter(p, "atelier", 0.97);
-  const f9 = await p.evaluate(() => document.getElementById("atelier").dataset.step);
-  ok(f1 === "1" && f5 === "5" && f9 === "9", `the manuscript goes through the 9 services (${f1} → ${f5} → ${f9})`);
-  ok(await p.locator(".forge-cta.on a[href='manuscrit.html']").isVisible(), "the sequence ends on « Submit my manuscript »");
-
-  // 07 · the sheet unfolds into the start of the submission
-  await scrollToChapter(p, "recit", 0.6);
-  ok(await p.locator('.story a[href="manuscrit.html"]').isVisible(), "« Your story begins here » leads to the submission");
+  ok(onFwd === 4 && onBack === 0, `reveals reverse on scroll back (${onFwd} → ${onBack})`);
 
   if (MEDIA) {
-    await scrollToChapter(p, "maison", 0.1);
+    await scrollToChapter(p, "arrivee", 0.1);
     await p.waitForFunction(() => document.querySelector(".s1 video.ready"), null, { timeout: 8000 }).catch(() => {});
     ok(await p.evaluate(() => !!document.querySelector(".s1 video.ready")), "scene 1 video loaded");
     // Continuous playback: time advances while the page does not move.
-    await scrollToChapter(p, "maison", 0.3);
+    await scrollToChapter(p, "arrivee", 0.3);
     const t0 = await p.evaluate(() => document.querySelector(".s1 video").currentTime);
     await settle(p, 1500);
     const t1 = await p.evaluate(() => document.querySelector(".s1 video").currentTime);
     const st = await p.evaluate(() => { const v = document.querySelector(".s1 video"); return { paused: v.paused, loop: v.loop }; });
     ok(!st.paused && st.loop && t1 !== t0, `scene 1 plays continuously without scrolling (${t0.toFixed(2)}s → ${t1.toFixed(2)}s, loop=${st.loop})`);
     // Scrolling must be felt: playback rushes while the wheel turns, then eases back.
-    await scrollToChapter(p, "maison", 0.1);
+    await scrollToChapter(p, "arrivee", 0.1);
     await settle(p, 1500);
     let peak = 1;
     const playing = () => p.evaluate(() => { const v = [...document.querySelectorAll(".scene video")].find((x) => !x.paused); return v ? v.playbackRate : 1; });
@@ -168,7 +126,7 @@ console.log("desktop experience" + (MEDIA ? " (with media)" : " (no media → pa
     const zoom = await p.evaluate(() => getComputedStyle(document.querySelector(".scene.s1")).transform);
     ok(peak > 1.8 && rest < 1.15, `scroll speed drives the camera (rate peak ${peak.toFixed(2)}× → rest ${rest.toFixed(2)}×)`);
     ok(zoom !== "none" && zoom !== "matrix(1, 0, 0, 1, 0, 0)", `scroll progress dollies the camera in (${zoom.slice(0, 28)}…)`);
-    await scrollToChapter(p, "piliers", 0.5);
+    await scrollToChapter(p, "maison", 0.5);
     await settle(p, 800);
     const ps = await p.evaluate(() => [...document.querySelectorAll(".scene video")].map((v) => (v.getAttribute("src") ? (v.paused ? "p" : "▶") : "-")).join(""));
     ok(ps[0] === "p" && ps[1] === "▶", `scene 2 plays, scene 1 paused once out of view (${ps})`);
@@ -196,6 +154,7 @@ console.log("desktop experience" + (MEDIA ? " (with media)" : " (no media → pa
     await p.keyboard.press("Escape");
   }
 
+  await scrollToChapter(p, "atelier", 0.85);
   ok(await p.locator("#services li").count() === 9, "the house's 9 services are listed");
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/desktop-atelier-book.png` });
 
@@ -225,7 +184,7 @@ console.log("classic mode");
   await p.goto(BASE + "/index.html");
   await p.click("#classicBtn"); await settle(p, 400);
   ok(!(await p.locator(".stage").isVisible()), "stage hidden");
-  ok(await p.locator("#atelier .forge-steps li em").first().isVisible() && await p.locator("#piliers .pil-4").isVisible(), "all content visible without scrolling the experience");
+  ok(await p.locator("#atelier .steps li").first().isVisible(), "all content visible without scrolling the experience");
   const h = await p.evaluate(() => document.getElementById("maison").offsetHeight / innerHeight);
   ok(h < 1.6, `chapters are normal height (${h.toFixed(2)} vh)`);
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/classic-full.png`, fullPage: true });
@@ -247,7 +206,7 @@ console.log("prefers-reduced-motion (OS setting)");
   const cls = await p.evaluate(() => document.documentElement.className);
   ok(/os-reduce/.test(cls) && !/calm|classic/.test(cls), `stays immersive, secondary motion off (${cls})`);
   await scrollToChapter(p, "maison", 0.02);
-  ok(await p.locator("#maison .title").first().isVisible(), "content reachable");
+  ok(await p.locator("#maison .axes li").first().isVisible(), "content reachable");
   if (MEDIA) ok(await p.evaluate(() => !!document.querySelector(".scene video[src]")), "footage still loads");
   await p.click("#motionBtn"); await settle(p, 300);
   ok(await p.evaluate(() => document.documentElement.classList.contains("calm") && [...document.querySelectorAll(".scene video")].every((v) => v.paused)), "in-page button pauses all footage");
@@ -262,14 +221,10 @@ console.log("mobile 390×844");
   const overflow = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   ok(overflow <= 0, `no horizontal scroll (${overflow}px)`);
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/mobile-1.png` });
-  let wide = [];
-  for (const [id, f] of [["eveil", 0.7], ["maison", 0.3], ["maison", 0.9], ["piliers", 0.4], ["lectorat", 0.7], ["bibliotheque", 0.3], ["bibliotheque", 0.85], ["atelier", 0.3], ["atelier", 0.97], ["recit", 0.6]]) {
-    await scrollToChapter(p, id, f);
-    const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    if (o > 0) wide.push(`${id}@${f}:${o}px`);
-    if (SHOTS) await p.screenshot({ path: `${SHOTS}/mobile-${id}-${String(f).replace(".", "")}.png` });
+  for (const id of ["maison", "bibliotheque", "atelier", "observatoire"]) {
+    await scrollToChapter(p, id, 0.75);
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/mobile-${id}.png` });
   }
-  ok(wide.length === 0, "no chapter overflows sideways on a phone" + (wide.length ? ": " + wide.join(", ") : ""));
   await p.click("#menuBtn"); await settle(p, 500);
   ok(await p.locator("#navLinks a").first().isVisible(), "menu opens");
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/mobile-menu.png` });
@@ -299,35 +254,10 @@ console.log("sub-pages");
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/book-page.png`, fullPage: true });
   await p.goto(BASE + "/auteurs/stephane-taty.html"); await settle(p, 200);
   ok(await p.locator(".bgrid .bcard").count() === 3, "author page lists 3 books");
-  await p.goto(BASE + "/manuscrit.html"); await settle(p, 300);
-  const vis = () => p.evaluate(() => [...document.querySelectorAll("#msForm .wstep")].filter((e) => !e.hidden).map((e) => e.dataset.wstep).join(","));
-  ok(await vis() === "1", "submission opens on step 1 of 6 only");
-  await p.click("#msForm [data-next]");
-  ok(await vis() === "1" && await p.locator("#msForm [aria-invalid=true]").count() >= 3, "Continue checks the step's required fields");
-  await p.fill("#msForm [name=name]", "Auteur Test"); await p.fill("#msForm [name=email]", "auteur@example.com"); await p.fill("#msForm [name=country]", "France");
-  await p.selectOption("#msForm [name=comm_lang]", "en");
-  await p.click("#msForm [data-next]"); ok(await vis() === "2", "step 2 · the book project");
-  await p.fill("#msForm [name=title]", "Le Livre Témoin"); await p.fill("#msForm [name=genre]", "Essai"); await p.fill("#msForm [name=language]", "Français");
-  await p.fill("#msForm [name=summary]", "Un essai."); await p.fill("#msForm [name=length]", "220"); await p.selectOption("#msForm [name=ms_status]", "ready");
-  await p.check("#msForm [name=readership] >> nth=0");
-  await p.click("#msForm [data-next]"); ok(await vis() === "3", "step 3 · editorial needs");
-  ok(await p.locator("#msForm [name=services]").count() === 10, "the 9 services + « not sure, I need guidance »");
-  await p.check('#msForm [name=services][value="correction"]'); await p.check('#msForm [name=services][value="unsure"]');
-  await p.click("#msForm [data-next]"); ok(await vis() === "4", "step 4 · the manuscript");
+  await p.goto(BASE + "/manuscrit.html"); await settle(p, 200);
   await p.setInputFiles("#msForm [name=file]", { name: "x.exe", mimeType: "application/octet-stream", buffer: Buffer.from("x") });
-  ok(await p.locator('#msForm [name=file][aria-invalid=true]').count() === 1, "manuscript form rejects a .exe");
-  await p.setInputFiles("#msForm [name=file]", { name: "livre.docx", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", buffer: Buffer.from("PK test") });
-  ok(/livre\.docx/.test(await p.locator("#msForm [data-file]").textContent()), "the chosen file is shown with its size");
-  await p.click("#msForm [data-next]"); ok(await vis() === "5", "step 5 · review and consent");
-  const rv = await p.locator("#msForm [data-review]").textContent();
-  ok(/Le Livre Témoin/.test(rv) && /livre\.docx/.test(rv) && /Correction/.test(rv), "the review shows the author's answers");
   await p.click("#msForm [type=submit]");
-  ok(await p.locator("#msForm [name=authorized][aria-invalid=true]").count() === 1, "cannot send without confirming the right to submit");
-  await p.click("#msForm .review .linkish >> nth=1"); ok(await vis() === "2", "« Edit » jumps back to that step");
-  await p.click("#msForm [data-next]"); await p.click("#msForm [data-next]"); await p.click("#msForm [data-next]");
-  await p.check("#msForm [name=authorized]"); await p.check("#msForm [name=consent]");
-  await p.click("#msForm [type=submit]"); await settle(p, 800);
-  ok(await p.locator("#msForm .wiz-done").isHidden() && /leselitespublishinghouse|messagerie|mail/i.test(await p.locator("#msForm .form-status").textContent()), "no backend → no false confirmation; the mail app opens addressed to the house");
+  ok(await p.locator('#msForm [name=file][aria-invalid=true]').count() === 1, "manuscript form rejects a .exe");
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/manuscrit.png`, fullPage: true });
   ok(p.errors.length === 0, "no JS errors" + (p.errors.length ? ": " + p.errors.join(" | ") : ""));
   await p.context().close();
@@ -339,10 +269,8 @@ console.log("JavaScript disabled");
   const ctx = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 800 } });
   const p = await ctx.newPage();
   await p.goto(BASE + "/index.html");
-  ok(await p.locator("#maison .axes li").last().isVisible() && await p.locator("#atelier .forge-steps em").last().isVisible(), "content readable without JS");
+  ok(await p.locator("#maison .axes li").last().isVisible(), "content readable without JS");
   ok(await p.locator("#bookList").count() === 1, "book list fallback present");
-  await p.goto(BASE + "/manuscrit.html");
-  ok(await p.locator("#msForm .wstep[data-wstep='5']").isVisible() && await p.locator("#msForm .wstep[data-wstep='1']").isVisible(), "without JS the whole submission form is on one page");
   await ctx.close();
 }
 
@@ -372,7 +300,7 @@ console.log("link & button audit");
     }
     // Every visible button must be wired to something real.
     const unwired = await p.$$eval("button", (bs) => bs.filter((b) => b.offsetParent).filter((b) =>
-      !(b.type === "submit" || b.matches("[data-open],[data-book],[data-lang-btn],[data-close],#menuBtn,#classicBtn,#motionBtn,.fchip,#desk,.dlg-x,[data-next],[data-back],[data-retry],.linkish"))
+      !(b.type === "submit" || b.matches("[data-open],[data-book],[data-lang-btn],[data-close],#menuBtn,#classicBtn,#motionBtn,.fchip,#desk,.dlg-x"))
     ).map((b) => b.outerHTML.slice(0, 80)));
     unwired.forEach((u) => deadButtons.push(`${pg}: ${u}`));
   }

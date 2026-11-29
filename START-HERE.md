@@ -20,9 +20,7 @@ it ignores `netlify.toml` and the functions, so nothing would be received or e-m
 
 The Netlify environment variables must be set (Site configuration → Environment variables):
 `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `IP_SALT`, `RESEND_API_KEY`, `ANTHROPIC_API_KEY`,
-`MANUS_API_KEY`, `AGENTS_SECRET`, and for the editorial dashboard `EDITORIAL_SECRET`,
-`DASHBOARD_ADMIN_EMAIL`, `DASHBOARD_ADMIN_PASSWORD`. Run `supabase/migrations/0003_journey_and_dashboard.sql`
-once in Supabase. The full list and how to get each value is in `SETUP-GUIDE.md`.
+`MANUS_API_KEY`, `AGENTS_SECRET`. The full list and how to get each value is in `SETUP-GUIDE.md`.
 After you change a variable, deploy again.
 
 ## Test

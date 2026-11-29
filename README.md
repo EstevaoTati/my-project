@@ -22,12 +22,6 @@ Netlify functions, Supabase for submissions, two AI agents on manuscripts. **No 
 | `netlify/functions/ai-agents-poll.mjs` | Scheduled every 10 min: collects Manus files, resumes stalled runs, sends the e-mail once both agents are final |
 | `supabase/migrations/0002_ai_agents.sql` | `ai_jobs` table, `ai_consent` column, private `ai-deliverables` bucket |
 | `scripts/agents-test.mjs` | End-to-end test of the agents: real functions, fake Supabase/Claude/Manus/Resend |
-| `journey.css` | The 7-chapter home ("The Journey of an Idea") and the 6-step submission styles |
-| `editorial.html`, `editorial.js`, `editorial.css` | Editorial dashboard at `/editorial` (team only) |
-| `netlify/functions/editorial.mjs` | Dashboard API: roles, sessions, statuses, notes, messages, signed downloads, catalogue edits |
-| `supabase/migrations/0003_journey_and_dashboard.sql` | Wizard answers, new statuses, team accounts, notes, messages, audit log |
-| `data/overrides.json` → `data/overrides.js` | Catalogue edits from the dashboard (applied by `build-pages.mjs`) |
-| `scripts/editorial-test.mjs` | Dashboard test: real function, fake Supabase/Resend/GitHub |
 | `scripts/prepare-media.sh` | Downloads the Higgsfield clips and encodes them as seamless boomerang loops |
 | `scripts/smoke-test.mjs` | Playwright test of the whole experience (run before every deploy) |
 | `docs/higgsfield-production.md` | Shot list, prompts, job ids, continuity rules |
@@ -40,7 +34,6 @@ node scripts/build-pages.mjs --check  # fails if generated pages are stale
 bash scripts/prepare-media.sh         # fetch + encode the 5 scene clips → media/
 bash scripts/package-netlify.sh       # → dist/les-elites-netlify.zip for Netlify Drop
 node scripts/agents-test.mjs          # AI agents pipeline (no key, no network)
-node scripts/editorial-test.mjs       # editorial dashboard (no key, no network)
 node scripts/smoke-test.mjs           # browser test (SHOTS=dir for screenshots,
                                       #   MEDIA_DIR=dir to test with real clips)
 python3 -m http.server 8080           # local preview (forms answer 501 locally)

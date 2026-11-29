@@ -11,7 +11,7 @@ mkdir -p dist
 OUT="$(pwd)/dist/les-elites-netlify.zip"
 TMP="$(mktemp -d)"
 cp -r index.html maison.html services.html contact.html catalogue.html manuscrit.html confidentialite.html livres auteurs assets data \
-      styles.css pages.css site.css motion.css journey.css theme.css editorial.html editorial.js editorial.css i18n.js content.js ui.js motion.js experience.js forms.js robots.txt sitemap.xml "$TMP/"
+      styles.css pages.css site.css motion.css theme.css i18n.js content.js ui.js motion.js experience.js forms.js robots.txt sitemap.xml "$TMP/"
 [[ -n "$(ls media 2>/dev/null)" ]] && cp -r media "$TMP/"
 # Drop honours _redirects/_headers (not netlify.toml): mirror the rules.
 cat > "$TMP/_redirects" <<'R'

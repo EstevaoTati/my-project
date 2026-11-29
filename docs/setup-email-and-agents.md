@@ -30,7 +30,7 @@ No password is needed anywhere below.
 ### 1. Supabase (database + private file storage) — 10 min
 
 1. https://supabase.com → New project (region close to your authors, e.g. US East). Keep the database password somewhere safe.
-2. **SQL Editor** → paste and run `supabase/migrations/0001_init.sql`, then `0002_ai_agents.sql`, then `0003_journey_and_dashboard.sql` (the 6-step form's answers and the editorial dashboard).
+2. **SQL Editor** → paste and run `supabase/migrations/0001_init.sql`, then `0002_ai_agents.sql`.
    These create the tables and the two **private** buckets (`manuscripts`, `ai-deliverables`).
 3. **Project Settings → API**: copy
    - **Project URL** → `SUPABASE_URL`
@@ -129,46 +129,6 @@ Optional hardening: in `netlify.toml`, replace `https://*.supabase.co` in
 - Track spend in the Anthropic console and the Manus credit page.
 - Authors who refuse AI processing: write `ai_consent = false` on their row
   before upload completes, or simply ignore e-mail 2.
-
-### 9. Editorial dashboard (`/editorial`)
-
-The team reads and manages submissions here. It is not linked from the
-public site and not indexed.
-
-1. Run `supabase/migrations/0003_journey_and_dashboard.sql` in Supabase → SQL Editor (once).
-2. Add three Netlify variables, then redeploy:
-
-   | Variable | Value |
-   |---|---|
-   | `EDITORIAL_SECRET` | 48+ random characters (signs the session cookies) |
-   | `DASHBOARD_ADMIN_EMAIL` | the first admin's e-mail |
-   | `DASHBOARD_ADMIN_PASSWORD` | 12+ characters, used **only** for the first sign-in |
-
-3. Open `https://leselitespublishinghouse.com/editorial` and sign in with those two values. That creates the admin account.
-4. **Équipe** → add each team member:
-   - *Relecteur*: sees only the manuscripts assigned to them.
-   - *Éditeur*: all manuscripts, statuses, messages to authors, catalogue.
-   - *Administrateur*: also manages the team.
-
-   Give temporary passwords in person. Each member changes theirs under **Mon compte**.
-5. Optional, for catalogue editing from the dashboard:
-   - Create a GitHub **fine-grained token** limited to the `EstevaoTati/my-project` repository, with *Contents: Read and write*.
-   - Add it as `GITHUB_TOKEN`.
-   - Edits are committed to `data/overrides.json` on `les-elites-standalone`. Netlify regenerates the pages within a couple of minutes.
-
-What it protects:
-- passwords are stored as scrypt hashes;
-- sessions use signed HttpOnly cookies and last 8 hours;
-- 5 wrong passwords lock an account for 15 minutes;
-- reviewers only see what is assigned to them;
-- manuscripts download through 60-second private links;
-- every sign-in, download, status change, assignment and message is in **Journal**.
-
-Not included: malware scanning of uploads. Supabase has no scanner; it can
-be added later (ClamAV or VirusTotal) if the team wants it.
-
-Author confirmation e-mails reach authors only once a domain is verified in
-Resend (step 2.3). Before that, only the house inbox receives e-mails.
 
 ---
 

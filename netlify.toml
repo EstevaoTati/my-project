@@ -2,19 +2,13 @@
 # Repository root = site root (no base directory).
 [build]
   publish = "."
-  # Regenerates the pages (and data/overrides.js) so catalogue edits from the
-  # editorial dashboard go live. No dependency beyond Node itself.
-  command = "node scripts/build-pages.mjs"
+  command = ""
   functions = "netlify/functions"
 
 [functions]
   node_bundler = "esbuild"
   # Parsers with data files / dynamic requires: ship them as real modules.
   external_node_modules = ["unpdf", "mammoth", "docx"]
-
-# The dashboard function reads the catalogue to list the books.
-[functions.editorial]
-  included_files = ["data/catalog.js"]
 
 # Internal files are never served.
 [[redirects]]
@@ -89,10 +83,6 @@
   force = true
 
 [[redirects]]
-  from = "/editorial"
-  to = "/editorial.html"
-  status = 200
-[[redirects]]
   from = "/catalogue"
   to = "/catalogue.html"
   status = 200
@@ -127,11 +117,6 @@
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=(), interest-cohort=()"
     Strict-Transport-Security = "max-age=31536000; includeSubDomains"
-[[headers]]
-  for = "/editorial*"
-  [headers.values]
-    X-Robots-Tag = "noindex, nofollow"
-    Cache-Control = "no-store"
 [[headers]]
   for = "/media/*"
   [headers.values]
