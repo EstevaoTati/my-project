@@ -1,4 +1,4 @@
-# run: 20261129T0500
+# run: 20261129T1215 (after rollback to v10)
 # LES ÉLITES — read-only check of the live site against this repository.
 # Runs on GitHub's runners. Writes nothing: the API probes are refused on purpose.
 name: les-elites-live-check
