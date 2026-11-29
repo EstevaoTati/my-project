@@ -1,2 +1,4 @@
 node_modules/
 raw/
+dist/*
+!dist/les-elites-netlify.zip
