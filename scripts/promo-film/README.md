@@ -27,6 +27,7 @@ Needs Node, Playwright (Chromium) and ffmpeg. From the repo root:
 
 ```bash
 node scripts/promo-film/capture.mjs                       # 1. record the real site → dist/site-*.mp4
+LANG_FILM=en node scripts/promo-film/capture.mjs          #    …and in English → dist/site-*-en.mp4
 node scripts/promo-film/render.mjs                        # 2. FR 16:9
 LANG_FILM=en node scripts/promo-film/render.mjs           #    EN 16:9
 FMT=9x16 node scripts/promo-film/render.mjs               #    FR 9:16 (Reels, Stories, TikTok)

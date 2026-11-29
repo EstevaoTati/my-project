@@ -129,7 +129,7 @@
     if (st) st.append(` [${code}]`);
   }
   /* ---------- the 6-step submission (manuscrit.html) ---------- */
-  const fmtSize = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' Mo' : Math.max(1, Math.round(n / 1024)) + ' Ko');
+  const fmtSize = (n) => { const en = document.documentElement.lang === 'en'; return n >= 1048576 ? (n / 1048576).toFixed(1) + (en ? ' MB' : ' Mo') : Math.max(1, Math.round(n / 1024)) + (en ? ' KB' : ' Ko'); };
   function wizard(form) {
     const steps = [...form.querySelectorAll('.wstep[data-wstep]')].filter((el) => +el.dataset.wstep <= 5);
     const bar = [...form.querySelectorAll('.wiz-bar li')];

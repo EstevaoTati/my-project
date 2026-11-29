@@ -173,8 +173,8 @@
     <div class="grain"></div></section>
 
   <section class="L void" id="s-devices"><div class="gridbg" id="d-grid"></div><div class="label">leselitespublishinghouse.com</div>
-    <div class="laptop" id="d-laptop"><div class="scr"><video muted playsinline preload="auto" src="${A('dist/site-desktop.mp4')}"></video></div><div class="base"></div></div>
-    <div class="phone" id="d-phone"><video muted playsinline preload="auto" src="${A('dist/site-phone.mp4')}"></video></div>
+    <div class="laptop" id="d-laptop"><div class="scr"><video muted playsinline preload="auto" src="${A('dist/site-desktop' + (LANG === 'en' ? '-en' : '') + '.mp4')}"></video></div><div class="base"></div></div>
+    <div class="phone" id="d-phone"><video muted playsinline preload="auto" src="${A('dist/site-phone' + (LANG === 'en' ? '-en' : '') + '.mp4')}"></video></div>
     <div class="dev-cap" id="d-cap1">${esc(t_('j.title'))} · 7 ${LANG === 'en' ? 'chapters' : 'chapitres'}</div>
     <div class="dev-cap" id="d-cap2">${esc(t_('nav.submit'))} · ${t_('j.steps').length} ${LANG === 'en' ? 'steps' : 'étapes'}</div>
     <div class="grain"></div></section>

@@ -39,7 +39,7 @@ function applyOverrides(data, ov) {
 applyOverrides(D, OV);
 const CHECK = process.argv.includes("--check");
 const ORIGIN = D.site.origin.replace(/\/$/, "");
-const V = "v=11";
+const V = "v=12";
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fr = (k) => { let v = C.fr[k]; if (v === undefined) { const m = /^(.*)\.(\d+)$/.exec(k); if (m && Array.isArray(C.fr[m[1]])) v = C.fr[m[1]][+m[2]]; } if (v === undefined) throw new Error("missing content key " + k); return v; };
 // <tag data-i18n="key">French</tag>
