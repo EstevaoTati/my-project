@@ -71,8 +71,8 @@
   .laptop .scr { position: relative; border: calc(var(--u) * 14) solid #0b0f1a; border-radius: calc(var(--u) * 18) calc(var(--u) * 18) 0 0; background: #000; aspect-ratio: 16 / 10; overflow: hidden; box-shadow: 0 0 0 1px rgba(169,200,255,.25); }
   .laptop .scr video { width: 100%; height: 100%; object-fit: cover; display: block; }
   .laptop .base { height: calc(var(--u) * 26); margin: 0 -6%; background: linear-gradient(#cfd8ea, #8d9ab5); border-radius: 0 0 calc(var(--u) * 20) calc(var(--u) * 20); box-shadow: 0 calc(var(--u) * 50) calc(var(--u) * 90) rgba(0,0,0,.65); }
-  .phone { position: absolute; width: calc(var(--u) * 330); aspect-ratio: 390 / 844; border: calc(var(--u) * 12) solid #0b0f1a; border-radius: calc(var(--u) * 46); overflow: hidden; background: #000; box-shadow: 0 0 0 1px rgba(169,200,255,.3), 0 calc(var(--u) * 50) calc(var(--u) * 100) rgba(0,0,0,.7); }
-  .phone video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .phone { position: absolute; box-sizing: content-box; width: calc(var(--u) * 306); height: calc(var(--u) * 662.2); /* 780×1688 recording, exactly */ border: calc(var(--u) * 12) solid #0b0f1a; border-radius: calc(var(--u) * 46); overflow: hidden; background: #000; box-shadow: 0 0 0 1px rgba(169,200,255,.3), 0 calc(var(--u) * 50) calc(var(--u) * 100) rgba(0,0,0,.7); }
+  .phone video { width: 100%; height: 100%; object-fit: fill; display: block; }
   .dev-cap { position: absolute; font: 700 calc(var(--u) * 15)/1.4 PS; letter-spacing: .3em; text-transform: uppercase; color: var(--sky); }
   body.v .h-xxl { font-size: calc(var(--u) * 96); } body.v .h-xl { font-size: calc(var(--u) * 74); } body.v .h-l { font-size: calc(var(--u) * 52); } body.v .p { font-size: calc(var(--u) * 30); } body.v .kick, body.v .label { font-size: calc(var(--u) * 18); } body.v .reader { font-size: calc(var(--u) * 50); } body.v .sheet-txt .h-xl { font-size: calc(var(--u) * 92); } body.v .cta { font-size: calc(var(--u) * 26); } body.v .url { font-size: calc(var(--u) * 30); }
 </style>
