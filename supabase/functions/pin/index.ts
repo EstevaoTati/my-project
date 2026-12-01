@@ -1,12 +1,22 @@
 /**
- * 242Konnect PIN service — v7 (2026-10-19 security hardening).
+ * 242Konnect PIN service — v8 (2026-12-01 security review, round 2).
  *
  * A six-digit PIN has 10^6 values. Anyone who can read a hash, or who can
  * guess without limit, gets the PIN; so the hash never leaves the server, the
  * comparison happens here, and wrong guesses are counted where no client and
  * no second function instance can reset them.
  *
- * What changed from v6 (the version live since 2026-09-11):
+ * What changed from v7 (finding F-17):
+ *  - The lock was checked, the PIN compared (~100 ms of PBKDF2), and only
+ *    then the wrong guess counted. Requests sent at the same moment all passed
+ *    the check before any was counted: a burst of N requests tested N PINs per
+ *    lockout window, and a correct guess among them cleared the lock. Each
+ *    attempt is now reserved first by public.pin_begin_attempt(), atomically
+ *    under a row lock, and a request that finds the lock set is refused
+ *    without its PIN ever being compared. Reproduced and fixed against a local
+ *    replica: 20 parallel wrong PINs, 20 evaluated with v7, 5 with v8.
+ *
+ * What changed from v6 (v7, 2026-10-19):
  *  - The lockout lived in this isolate's memory, so every new isolate, cold
  *    start or parallel instance started the count again — a PIN could be
  *    brute-forced by spreading guesses (finding F-03). The count and the lock
@@ -81,6 +91,25 @@ async function lockState(userId: string): Promise<{ failed: number; lockedUntil:
   return { failed: Number(row?.failed_attempts ?? 0), lockedUntil: active };
 }
 
+/**
+ * Reserves one attempt before the PIN is compared, atomically: the fifth
+ * reservation of a window sets the lock, and any request after it is refused
+ * (`allowed: false`) without being evaluated. Counting after the comparison
+ * let parallel requests outrun the lock (F-17).
+ */
+async function beginAttempt(userId: string): Promise<{ allowed: boolean; failed: number; lockedUntil: string | null }> {
+  const { data, error } = await db.rpc('pin_begin_attempt', { p_user: userId });
+  if (error) throw error;
+  const row = Array.isArray(data) ? data[0] : data;
+  const until = row?.locked_until ?? null;
+  return {
+    allowed: row?.allowed === true,
+    failed: Number(row?.failed_attempts ?? 0),
+    lockedUntil: until && Date.parse(until) > Date.now() ? (until as string) : null,
+  };
+}
+
+/** Records a correct PIN: clears the count and any lock. */
 async function registerAttempt(userId: string, success: boolean) {
   const { data, error } = await db.rpc('pin_register_attempt', { p_user: userId, p_success: success });
   if (error) throw error;
@@ -136,15 +165,15 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (existing && action === 'set') {
       // Replacing a PIN needs the current one — counted like any other guess,
       // so "set" cannot be used to brute-force around the lockout.
-      const lock = await lockState(userId);
-      if (lock.lockedUntil) return err('locked', 429, { lockedUntil: lock.lockedUntil });
+      const attempt = await beginAttempt(userId);
+      if (!attempt.allowed) return err('locked', 429, { lockedUntil: attempt.lockedUntil });
       const current = normalizePin(body.current);
       const check = current ? await verifyPin(current, existing.pin_hash as string) : { ok: false };
       if (!check.ok) {
-        const after = await registerAttempt(userId, false);
-        await logEvent('pin.change_refused', 'low', userId, { attemptsLeft: MAX_ATTEMPTS - after.failed }, ip);
-        if (after.lockedUntil) return err('locked', 429, { lockedUntil: after.lockedUntil });
-        return err('current_pin_incorrect', 400, { attemptsLeft: MAX_ATTEMPTS - after.failed });
+        // Already counted by the reservation.
+        await logEvent('pin.change_refused', 'low', userId, { attemptsLeft: MAX_ATTEMPTS - attempt.failed }, ip);
+        if (attempt.lockedUntil) return err('locked', 429, { lockedUntil: attempt.lockedUntil });
+        return err('current_pin_incorrect', 400, { attemptsLeft: MAX_ATTEMPTS - attempt.failed });
       }
     }
     if (action === 'reset' && !recentEmailCode(token, Math.floor(Date.now() / 1000))) {
@@ -169,16 +198,16 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   if (action === 'verify') {
     if (!existing) return err('no_pin', 404);
-    const lock = await lockState(userId);
-    if (lock.lockedUntil) return err('locked', 429, { lockedUntil: lock.lockedUntil });
+    const attempt = await beginAttempt(userId);
+    if (!attempt.allowed) return err('locked', 429, { lockedUntil: attempt.lockedUntil });
 
     const pin = normalizePin(body.pin);
     const check = pin ? await verifyPin(pin, existing.pin_hash as string) : { ok: false, upgrade: false };
     if (!check.ok) {
-      const after = await registerAttempt(userId, false);
-      await logEvent('pin.wrong', 'low', userId, { attemptsLeft: MAX_ATTEMPTS - after.failed }, ip);
-      if (after.lockedUntil) return err('locked', 429, { lockedUntil: after.lockedUntil });
-      return err('pin_incorrect', 401, { attemptsLeft: MAX_ATTEMPTS - after.failed });
+      // Already counted by the reservation.
+      await logEvent('pin.wrong', 'low', userId, { attemptsLeft: MAX_ATTEMPTS - attempt.failed }, ip);
+      if (attempt.lockedUntil) return err('locked', 429, { lockedUntil: attempt.lockedUntil });
+      return err('pin_incorrect', 401, { attemptsLeft: MAX_ATTEMPTS - attempt.failed });
     }
     await registerAttempt(userId, true);
     if (check.upgrade && pin) {

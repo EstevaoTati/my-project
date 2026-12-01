@@ -84,6 +84,16 @@ check("may reach its Supabase project",
 check("connect-src names one host, not a wildcard", !!appCsp && !/connect-src[^;]*(\*|https:\s)/.test(appCsp.csp));
 check("allows no external script host", !!appCsp && !/script-src[^;]*https:/.test(appCsp.csp));
 check("mentions nothing of the landing page", !/estevao|cloudfront|bg-tech/i.test(app.code));
+// F-18 (2026-12-01): the script policy is what keeps an injected <script> from
+// reading the session token out of localStorage.
+const directive = (name) => (appCsp?.csp.match(new RegExp(`(?:^|;)\\s*${name}\\s+([^;]*)`)) || [])[1]?.trim() ?? null;
+check("runs only its own scripts: no 'unsafe-inline' or 'unsafe-eval'", directive("script-src") === "'self'");
+check("allows no plugin content (object-src 'none')", directive("object-src") === "'none'");
+check("cannot have its base URL rewritten (base-uri 'none')", directive("base-uri") === "'none'");
+check("sends forms only to itself", directive("form-action") === "'self'");
+check("cannot be framed (frame-ancestors 'none', X-Frame-Options DENY)",
+  directive("frame-ancestors") === "'none'" && /X-Frame-Options\s*=\s*"DENY"/.test(app.code));
+check("isolates its window (COOP same-origin)", /Cross-Origin-Opener-Policy\s*=\s*"same-origin"/.test(app.code));
 
 console.log(`\n${pass} passed, ${fails.length} failed`);
 process.exit(fails.length ? 1 : 0);

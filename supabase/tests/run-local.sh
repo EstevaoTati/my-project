@@ -19,18 +19,34 @@ for m in "$here"/../migrations/*.sql; do
   run "$m"
 done
 run "$here/local/seed.sql"
+# F-17: twenty PIN attempts sent at the same moment, each in its own
+# connection, must still yield exactly five evaluations before the lock.
+parallel_pin_check() {
+  local u
+  u="$(psql -X -d "$db" -A -t -c "select id from auth.users order by created_at limit 1")"
+  psql -X -q -d "$db" -c "delete from public.user_pin_security where user_id = '$u'" >/dev/null
+  local allowed
+  allowed="$(for _ in $(seq 1 20); do
+      psql -X -d "$db" -A -t -c "select allowed from public.pin_begin_attempt('$u')" &
+    done | grep -c '^t$'; wait)"
+  psql -X -q -d "$db" -c "delete from public.user_pin_security where user_id = '$u'; delete from public.security_events where user_id = '$u' and kind = 'pin.locked'" >/dev/null 2>&1 || true
+  local ok=f; [ "$allowed" = "5" ] && ok=t
+  echo "S99 | $ok | 20 parallel PIN attempts: exactly 5 evaluated before the lock | $allowed"
+}
 out="$(psql -v ON_ERROR_STOP=0 -X -d "$db" -A -F ' | ' -t -f "$here/security_tests.sql")"
 # The other test files number their rows from 1 again; prefixed so the lists read.
 out="$out
 $(psql -v ON_ERROR_STOP=0 -X -d "$db" -A -F ' | ' -t -f "$here/payment_tests.sql" 2>&1 | sed -E 's/^ *([0-9]+) \|/P\1 |/')
 $(psql -v ON_ERROR_STOP=0 -X -d "$db" -A -F ' | ' -t -f "$here/provider_workspace_tests.sql" 2>&1 | sed -E 's/^ *([0-9]+) \|/W\1 |/')
 $(psql -v ON_ERROR_STOP=0 -X -d "$db" -A -F ' | ' -t -f "$here/contact_tests.sql" 2>&1 | sed -E 's/^ *([0-9]+) \|/C\1 |/')
-$(psql -v ON_ERROR_STOP=0 -X -d "$db" -A -F ' | ' -t -f "$here/admin_agent_tests.sql" 2>&1 | sed -E 's/^ *([0-9]+) \|/A\1 |/')"
-echo "$out" | grep -E '^\s*[PWCA]?[0-9]+ \|' || true
-fails="$(echo "$out" | grep -cE '^\s*[PWCA]?[0-9]+ \| f \|' || true)"
+$(psql -v ON_ERROR_STOP=0 -X -d "$db" -A -F ' | ' -t -f "$here/admin_agent_tests.sql" 2>&1 | sed -E 's/^ *([0-9]+) \|/A\1 |/')
+$(psql -v ON_ERROR_STOP=0 -X -d "$db" -A -F ' | ' -t -f "$here/security_round2_tests.sql" 2>&1 | sed -E 's/^ *([0-9]+) \|/S\1 |/')
+$(parallel_pin_check)"
+echo "$out" | grep -E '^\s*[PWCAS]?[0-9]+ \|' || true
+fails="$(echo "$out" | grep -cE '^\s*[PWCAS]?[0-9]+ \| f \|' || true)"
 # A payment test block that aborts prints no rows; count the error instead.
 fails=$((fails + $(echo "$out" | grep -c 'ERROR:' || true)))
-total="$(echo "$out" | grep -cE '^\s*[PWCA]?[0-9]+ \|' || true)"
+total="$(echo "$out" | grep -cE '^\s*[PWCAS]?[0-9]+ \|' || true)"
 echo
 echo "$((total - fails)) passed, $fails failed"
 [ "$total" -gt 0 ] && [ "$fails" -eq 0 ]

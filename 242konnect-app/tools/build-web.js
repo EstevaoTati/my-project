@@ -123,16 +123,29 @@ const NETLIFY_TOML = `# 242Konnect — the mobile app's web build, deployed as i
 [[headers]]
   for = "/*"
   [headers.values]
-    X-Frame-Options = "SAMEORIGIN"
+    X-Frame-Options = "DENY"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
-    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
     Strict-Transport-Security = "max-age=63072000; includeSubDomains; preload"
+    Cross-Origin-Opener-Policy = "same-origin"
+    Cross-Origin-Resource-Policy = "same-origin"
+    X-Permitted-Cross-Domain-Policies = "none"
     # connect-src names the one Supabase project the app uses for verification
     # codes, the profiles table and the PIN function. Without it sign-up fails
     # silently: the browser blocks the request, not the server, so nothing
     # reports it.
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' ${SUPABASE}; frame-ancestors 'self';"
+    #
+    # script-src is 'self' only (finding F-18, 2026-12-01). The export has no
+    # inline script, so 'unsafe-inline' allowed nothing the app needs and
+    # everything an injected <script> would: the session token is in
+    # localStorage (risk R-03), so this line is what stands between an HTML
+    # injection and an account takeover. style-src keeps 'unsafe-inline':
+    # react-native-web writes its styles at run time. object-src, base-uri and
+    # form-action close the usual ways round a script policy; the app is never
+    # framed. tools/verify-strict-csp.js loads the build under this exact
+    # header and fails on any violation.
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' ${SUPABASE}; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
 
 # Fingerprinted, so they can be cached forever. index.html cannot.
 [[headers]]

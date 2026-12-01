@@ -221,21 +221,34 @@ const latestCode = async (email) => {
     return (await b.waitSeen("text=Catégories")) && fake.pinOf(EMAIL) === "593104";
   });
 
-  section("An account from before the password moved to Supabase");
-  await check("its next sign-in on this device migrates the password", async () => {
-    fake.forgetServerPassword(EMAIL);
-    await b.tap('[aria-label="Profil"]');
-    await b.tap('[aria-label="Se déconnecter"]');
-    // First launch on this device: sign-out returns to the welcome screen.
-    if (!(await b.waitSeen('[aria-label="Numéro de téléphone ou e-mail"]', 3000))) await b.tap("text=J'ai déjà un compte");
-    await b.waitSeen('[aria-label="Numéro de téléphone ou e-mail"]');
-    await b.fill('[aria-label="Numéro de téléphone ou e-mail"]', EMAIL);
-    await b.fill('[aria-label="Mot de passe"]', PASSWORD);
-    await b.tap('[aria-label="Se connecter"]');
-    await b.waitSeen('[aria-label="Code de vérification"]');
-    await b.fill('[aria-label="Code de vérification"]', await latestCode(EMAIL));
-    await b.waitSeen("text=Catégories");
-    return fake.serverPassword(EMAIL) === PASSWORD;
+  section("Nothing of the password stays on the phone (F-21)");
+  // With Supabase, Supabase Auth checks the password. A salted SHA-256 left in
+  // localStorage could only help whoever reads that storage crack a password
+  // people reuse elsewhere. (The migration of accounts whose password existed
+  // only on the phone was retired on 2026-12-01: all production accounts had
+  // a server password by then.)
+  const stored = async (page) =>
+    page.evaluate(() => Object.keys(localStorage).map((k) => localStorage.getItem(k) ?? "").join("\n"));
+  await check("no password hash on the device that signed up", async () => {
+    const all = await stored(pa);
+    return all.includes(EMAIL) && !/"secret"|"salt"|"hash"/.test(all) && !all.includes(PASSWORD);
+  });
+  await check("nor on the device that signed in with the password", async () => {
+    const all = await stored(pb);
+    return all.includes(EMAIL) && !/"secret"|"salt"|"hash"/.test(all) && !all.includes(PASSWORD);
+  });
+  await check("a hash left by an earlier version is removed at the next launch", async () => {
+    await pb.evaluate(() => {
+      const list = JSON.parse(localStorage.getItem("242k.accounts") ?? "[]");
+      list.forEach((a) => (a.secret = { salt: "00", hash: "11" }));
+      localStorage.setItem("242k.accounts", JSON.stringify(list));
+    });
+    await pb.reload({ waitUntil: "networkidle" });
+    await pb.waitForTimeout(1500);
+    const purged = !/"secret"/.test(await stored(pb));
+    // Reopening asks for the PIN; the steps below start from inside the app.
+    if (await b.waitSeen('[aria-label="Code confidentiel"]', 8000)) await b.fill('[aria-label="Code confidentiel"]', "593104");
+    return purged && (await b.waitSeen("text=Catégories"));
   });
 
   section("A forgotten PIN: the e-mail code, then a new PIN");

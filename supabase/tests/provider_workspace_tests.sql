@@ -84,6 +84,11 @@ begin
   select count(*) into n from public.service_requests where id = req;
   insert into t(step, ok, detail) values ('another trade receives nothing', n = 0, n::text);
   update public.provider_listings set trade_id = 'plombier-test' where id = c;
+  -- Since 2026-12 a change of trade sends an approved listing back to review
+  -- (security round 2, F-19); 242Konnect approves it again.
+  execute 'reset role';
+  update public.provider_listings set status = 'approved' where id = c;
+  execute 'set local role authenticated';
 
   perform set_config(claims, json_build_object('sub', a, 'role', 'authenticated')::text, true);
   select public.claim_request(req) into v;

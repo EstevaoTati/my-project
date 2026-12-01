@@ -114,5 +114,11 @@ publish the other's files.
 - Every string on screen goes through `t()` / `tr()` with an entry in
   `src/locales/en.ts`. `node tools/i18n-check.js --strict` and
   `APP_DIST=… node tools/verify-english.js` (English crawl, US accounts) must
-  pass before a 242Konnect release.
+  pass before a 242Konnect release, and so must `node tools/verify-csp.js` and
+  `node tools/verify-strict-csp.js` (the build under its own headers).
+- **Security posture** (round 2, 2026-12-01, `docs/security/assessment.md` §5):
+  `script-src 'self'` only — never reintroduce `'unsafe-inline'` or
+  `'unsafe-eval'`; with Supabase the device keeps nothing of the password; PIN
+  attempts are reserved atomically (`pin_begin_attempt`) before comparing.
+  Never describe the platform as impossible to hack.
 - Verify changes by opening the affected page before committing.

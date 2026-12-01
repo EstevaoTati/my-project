@@ -232,10 +232,37 @@ export function ageFrom(isoDate: string): number | null {
 }
 
 /**
- * The account as written to storage. The password is never among these fields:
- * only a salt and a hash, so reading the store does not hand over credentials.
+ * The account as written to storage. The password is never among these fields.
+ *
+ * `secret` (a salt and a fast SHA-256) exists only on builds without Supabase,
+ * where the device itself checks the password. With Supabase, Supabase Auth
+ * holds the password and the device keeps no trace of it: a fast hash in
+ * localStorage could only help someone who reads that storage (a shared
+ * device, malware, an injected script) crack a password people reuse
+ * elsewhere — finding F-21. Hashes written before are removed at launch.
  */
-type StoredAccount = Account & { secret: StoredSecret };
+type StoredAccount = Account & { secret?: StoredSecret };
+
+/** Whether this build keeps a password hash on the device at all (see StoredAccount). */
+const KEEPS_LOCAL_PASSWORD = otpProvider !== 'supabase';
+
+/**
+ * Removes the password hash of every account the server now authenticates.
+ * An account without `supabaseUserId` keeps its hash: it predates the move of
+ * passwords to Supabase, and the hash is what lets its next sign-in hand the
+ * password over once (see signIn).
+ */
+async function purgeLocalPasswordHashes(): Promise<void> {
+  if (KEEPS_LOCAL_PASSWORD) return;
+  const accounts = await readAccounts();
+  if (!accounts.some((a) => a.secret && a.supabaseUserId)) return;
+  const cleaned = accounts.map((a) => {
+    if (!a.supabaseUserId) return a;
+    const { secret: _drop, ...rest } = a;
+    return rest as StoredAccount;
+  });
+  await AsyncStorage.setItem(ACCOUNTS_KEY, JSON.stringify(cleaned)).catch(() => {});
+}
 
 const ACCOUNTS_KEY = '242k.accounts';
 const SESSION_KEY = '242k.session';
@@ -566,6 +593,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         ]);
         const restored = raw ? (JSON.parse(raw) as Account) : null;
         if (supa) supabaseSession.current = JSON.parse(supa) as SupabaseSession;
+        await purgeLocalPasswordHashes();
         const pinHint = restored?.supabaseUserId ? await knownToHavePin(restored.supabaseUserId) : false;
         setHasPin(pinHint);
         setFirstLaunch(launched === null);
@@ -807,7 +835,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         email: pending.email,
         name: pending.name,
         location: pending.location,
-        secret: await hashPassword(password),
+        ...(KEEPS_LOCAL_PASSWORD ? { secret: await hashPassword(password) } : {}),
         avatar: pending.avatar,
         bio: pending.bio,
         profiles: [pending.profile],
@@ -905,9 +933,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   /** Keeps this device's roster in step with a sign-in made against the server. */
   const rememberOnDevice = useCallback(async (next: Account, password: string) => {
     const accounts = await readAccounts();
-    const secret = await hashPassword(password);
     const others = accounts.filter((a) => a.phone !== next.phone && a.email !== next.email);
-    await setItemChecked(ACCOUNTS_KEY, JSON.stringify([...others, { ...next, secret }]));
+    // With Supabase the server checked the password: nothing of it is kept here.
+    const entry: StoredAccount = KEEPS_LOCAL_PASSWORD ? { ...next, secret: await hashPassword(password) } : { ...next };
+    await setItemChecked(ACCOUNTS_KEY, JSON.stringify([...others, entry]));
   }, []);
 
   const signIn = useCallback<AuthState['signIn']>(
@@ -922,7 +951,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (otpProvider !== 'supabase') {
         // Same message whether the account is unknown or the password is wrong,
         // and the hash is computed either way so the timing does not tell.
-        const ok = found
+        const ok = found?.secret
           ? await verifyPassword(password, found.secret)
           : await verifyPassword(password, DECOY_SECRET).then(() => false);
         if (!found || !ok) throw new Error(tr('Identifiant ou mot de passe incorrect.'));
@@ -951,7 +980,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // An account from before the password moved to Supabase: its password
         // only ever existed on this device. If it matches, prove the address
         // by e-mail and hand the password to Supabase on the way through.
-        if (found && (await verifyPassword(password, found.secret))) {
+        if (found?.secret && (await verifyPassword(password, found.secret))) {
           const { secret: _omit, ...safe } = found;
           const delivery = await requestCode(
             safe.phone,
@@ -1223,10 +1252,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       const accounts = await readAccounts();
-      const secret = await hashPassword(password);
-      const next = accounts.map((a) =>
-        a.phone === resetting.phone || a.email === resetting.email ? { ...a, secret } : a
-      );
+      const secret = KEEPS_LOCAL_PASSWORD ? await hashPassword(password) : undefined;
+      const next = accounts.map((a) => {
+        if (a.phone !== resetting.phone && a.email !== resetting.email) return a;
+        const { secret: _old, ...rest } = a;
+        return (secret ? { ...rest, secret } : rest) as StoredAccount;
+      });
       await setItemChecked(ACCOUNTS_KEY, JSON.stringify(next));
       setResetting(null);
     },

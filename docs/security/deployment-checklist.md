@@ -137,3 +137,19 @@ Required environment:
 
 - [ ] **Never** set `RATE_LIMIT_SCALE` or `CORS_ORIGINS=*` in production.
 - [ ] Run one worker, or move the stores to Redis first (R-05).
+
+## Step 7 — Security review round 2 (2026-12-01)
+
+Findings F-17 to F-21, `assessment.md` section 5. In this order: the function
+v8 calls `pin_begin_attempt()`, which the migration creates.
+
+- [ ] Founder pastes `supabase/apply/2026-12-01_security_round2.sql` in the SQL
+      editor. The closing check prints one row of `true`.
+- [ ] Deploy `supabase/functions/pin` v8 (`index.ts`, `core.ts`), with
+      `verify_jwt = false` as before.
+- [ ] Smoke test with a real account: a wrong PIN shows the attempts left; the
+      right one opens the app.
+- [ ] Deploy the new Netlify package (strict CSP F-18, no password hash on the
+      device F-21). Open the site once and sign in.
+- [ ] Step 4 above, still open: leaked-password protection, CAPTCHA, rate
+      limits, MFA (R-17).
