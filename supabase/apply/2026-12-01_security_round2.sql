@@ -159,6 +159,16 @@ begin
 end;
 $$;
 
+-- If the detection engine (2026-12-02) is already installed, record these
+-- changes as the reviewed state, so they are not reported as drift.
+do $$
+begin
+  if to_regprocedure('public.security_baseline_capture()') is not null then
+    perform public.security_baseline_capture();
+  end if;
+end;
+$$;
+
 commit;
 
 select
@@ -170,4 +180,6 @@ select
                             and not has_function_privilege('authenticated', p.oid, 'execute'))
               from pg_proc p join pg_depend d on d.objid = p.oid and d.deptype = 'e'
               join pg_extension x on x.oid = d.refobjid and x.extname = 'http'), true) as http_ferme,
-  pg_get_functiondef('public.enforce_user_quota()'::regprocedure) like '%pg_advisory_xact_lock%' as quotas_serialises;
+  pg_get_functiondef('public.enforce_user_quota()'::regprocedure) like '%pg_advisory_xact_lock%' as quotas_serialises,
+  to_regprocedure('public.security_drift()') is null
+    or not exists (select 1 from public.security_drift()) as aucune_derive;
