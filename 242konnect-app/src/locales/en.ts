@@ -1654,4 +1654,5 @@ export const en: Record<string, string> = {
   "Nouvelle conversation": "New conversation",
   "Retirer le document {n}": "Remove document {n}",
   "Ce compte est suspendu par 242Konnect. Écrivez à l’assistance pour en savoir plus.": "This account has been suspended by 242Konnect. Write to support to find out more.",
+  "Les nouveaux messages et demandes sont mis en pause pour votre compte pendant une heure, à la suite d’une activité inhabituelle. Réessayez plus tard, ou écrivez à l’assistance.": "New messages and requests are paused on your account for one hour after unusual activity. Try again later, or write to support.",
 };

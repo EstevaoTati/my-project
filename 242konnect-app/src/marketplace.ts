@@ -113,6 +113,7 @@ const MESSAGES: [RegExp, string][] = [
   [/open request needs a city/, T('Indiquez votre ville pour que les prestataires de votre zone reçoivent la demande.')],
   [/open request needs a trade/, T('Choisissez le métier recherché.')],
   [/account is suspended/, T('Ce compte est suspendu par 242Konnect. Écrivez à l’assistance pour en savoir plus.')],
+  [/temporarily restricted/, T('Les nouveaux messages et demandes sont mis en pause pour votre compte pendant une heure, à la suite d’une activité inhabituelle. Réessayez plus tard, ou écrivez à l’assistance.')],
   [/not signed in|JWT|jwt/, T('Votre session a expiré. Reconnectez-vous.')],
 ];
 

@@ -121,6 +121,11 @@ publish the other's files.
   `'unsafe-eval'`; with Supabase the device keeps nothing of the password; PIN
   attempts are reserved atomically (`pin_begin_attempt`) before comparing.
   Never describe the platform as impossible to hack.
+- **Detection engine** (2026-12-02, `docs/security/architecture.md` §5):
+  `security_detect()` runs every 15 minutes; contact pauses are temporary and
+  never touch sign-in; suspensions are only proposed. **Every migration must
+  end with `select public.security_baseline_capture();`**, or its changes are
+  reported as configuration drift.
 - **Third-party tools and skills** (founder, 2026-12-02): install only what
   adds verified value; review an archive before using it, never execute it
   unreviewed. Strix and the "Cybersecurity Skills" library were evaluated and

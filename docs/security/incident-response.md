@@ -11,6 +11,11 @@
 ## Playbook
 
 1. **Detect.**
+   - `/konnect-admin`: the report's "Sécurité" section reads
+     `admin_security_overview()` — open incidents, active contact pauses,
+     top risk scores, configuration drift (`architecture.md` §5).
+   - `security_incidents` and `account_restrictions`: query in the dashboard
+     SQL editor (service role only).
    - `security_events`: query in the dashboard SQL editor.
    - Supabase Auth logs; Netlify logs.
    - Users' reports.
@@ -25,6 +30,8 @@
 
    | Situation | Action |
    |---|---|
+   | One account, abuse suspected | Detection pauses contact for 60 min on its own at a high score. Lift early: « lève la pause N » (`admin_lift_restriction`). Close the incident with a note: « classe l'incident N ». |
+   | Detection misbehaving | `update public.admin_settings set value = 'false' where key = 'detection_enabled';` Pauses expire on their own. |
    | One account | Dashboard → Authentication → user → **sign out / ban user**. This revokes refresh tokens; access tokens expire within 1 h. |
    | Service-role key leaked | **Rotate the JWT secret / API keys** (below). This signs everyone out. |
    | A policy too open | Apply a migration that tightens it. Run `bash supabase/tests/run-local.sh` first. |

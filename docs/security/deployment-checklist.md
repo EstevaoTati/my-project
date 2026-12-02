@@ -153,3 +153,16 @@ v8 calls `pin_begin_attempt()`, which the migration creates.
       device F-21). Open the site once and sign in.
 - [ ] Step 4 above, still open: leaked-password protection, CAPTCHA, rate
       limits, MFA (R-17).
+
+## Step 8 — Detection engine (2026-12-02)
+
+After step 7.
+
+- [ ] Founder pastes `supabase/apply/2026-12-02_security_detection.sql`. The
+      closing check prints five `true` (`revue_2_appliquee` first: if it is
+      false, step 7 was not applied).
+- [ ] `/konnect-admin`: the report has a "Sécurité" section, detection's last
+      run is under 15 minutes old, drift is empty.
+- [ ] Rollback if needed: `update public.admin_settings set value = 'false'
+      where key = 'detection_enabled';` then
+      `select cron.unschedule('konnect-security-detect');`

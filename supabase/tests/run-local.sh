@@ -58,13 +58,14 @@ $(psql -v ON_ERROR_STOP=0 -X -d "$db" -A -F ' | ' -t -f "$here/provider_workspac
 $(psql -v ON_ERROR_STOP=0 -X -d "$db" -A -F ' | ' -t -f "$here/contact_tests.sql" 2>&1 | sed -E 's/^ *([0-9]+) \|/C\1 |/')
 $(psql -v ON_ERROR_STOP=0 -X -d "$db" -A -F ' | ' -t -f "$here/admin_agent_tests.sql" 2>&1 | sed -E 's/^ *([0-9]+) \|/A\1 |/')
 $(psql -v ON_ERROR_STOP=0 -X -d "$db" -A -F ' | ' -t -f "$here/security_round2_tests.sql" 2>&1 | sed -E 's/^ *([0-9]+) \|/S\1 |/')
+$(psql -v ON_ERROR_STOP=0 -X -d "$db" -A -F ' | ' -t -f "$here/security_detection_tests.sql" 2>&1 | sed -E 's/^ *([0-9]+) \|/D\1 |/')
 $(parallel_pin_check)
 $(parallel_quota_check)"
-echo "$out" | grep -E '^\s*[PWCAS]?[0-9]+ \|' || true
-fails="$(echo "$out" | grep -cE '^\s*[PWCAS]?[0-9]+ \| f \|' || true)"
+echo "$out" | grep -E '^\s*[PWCASD]?[0-9]+ \|' || true
+fails="$(echo "$out" | grep -cE '^\s*[PWCASD]?[0-9]+ \| f \|' || true)"
 # A payment test block that aborts prints no rows; count the error instead.
 fails=$((fails + $(echo "$out" | grep -c 'ERROR:' || true)))
-total="$(echo "$out" | grep -cE '^\s*[PWCAS]?[0-9]+ \|' || true)"
+total="$(echo "$out" | grep -cE '^\s*[PWCASD]?[0-9]+ \|' || true)"
 echo
 echo "$((total - fails)) passed, $fails failed"
 [ "$total" -gt 0 ] && [ "$fails" -eq 0 ]
