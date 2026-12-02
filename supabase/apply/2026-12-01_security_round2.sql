@@ -1,16 +1,16 @@
--- 242Konnect — revue de sécurité n°2 (1er décembre 2026).
+-- 242Konnect — revue de sécurité n°2 (1er et 2 décembre 2026).
 --
 -- À coller dans Supabase → SQL Editor → New query, puis « Run ».
 -- Identique à supabase/migrations/20261201000000_security_round2.sql, testé
--- sur la copie locale de la base (174/174). Ajoute deux fonctions et un
--- déclencheur, retire un droit d'exécution ; ne modifie ni ne supprime aucune
--- donnée. Peut être relancé sans risque.
+-- sur la copie locale de la base (175/175). Ajoute deux fonctions et un
+-- déclencheur, en remplace une, retire un droit d'exécution ; ne modifie ni
+-- ne supprime aucune donnée. Peut être relancé sans risque.
 --
 -- L'éditeur affichera un avertissement (« destructive operation ») : il vient
 -- de « drop trigger if exists », qui remplace le déclencheur par lui-même
 -- pour que le fichier soit relançable. Confirmer.
 --
--- Résultat attendu en bas : une ligne, trois « true ».
+-- Résultat attendu en bas : une ligne, quatre « true ».
 
 begin;
 
@@ -130,6 +130,35 @@ begin
 end;
 $$;
 
+-- F-22 -----------------------------------------------------------------------
+create or replace function public.enforce_user_quota()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  uid uuid := auth.uid();
+  n   integer;
+begin
+  if uid is null then
+    return new;
+  end if;
+  -- One count at a time per account and table, held until this transaction
+  -- ends: a parallel insert from the same account waits, then counts this
+  -- row once it is committed. Without it a burst all saw the same total.
+  perform pg_advisory_xact_lock(hashtextextended(tg_table_name || ':' || uid::text, 0));
+  execute format('select count(*) from %s where %I = $1 and %I > now() - $2::interval',
+                 tg_relid::regclass, tg_argv[0], tg_argv[1])
+     into n
+    using uid, tg_argv[2];
+  if n >= tg_argv[3]::integer then
+    raise exception 'rate_limited: too many % in %', tg_table_name, tg_argv[2]
+      using errcode = 'P0001', hint = 'Réessayez plus tard.';
+  end if;
+  return new;
+end;
+$$;
+
 commit;
 
 select
@@ -140,4 +169,5 @@ select
   coalesce((select bool_and(not has_function_privilege('anon', p.oid, 'execute')
                             and not has_function_privilege('authenticated', p.oid, 'execute'))
               from pg_proc p join pg_depend d on d.objid = p.oid and d.deptype = 'e'
-              join pg_extension x on x.oid = d.refobjid and x.extname = 'http'), true) as http_ferme;
+              join pg_extension x on x.oid = d.refobjid and x.extname = 'http'), true) as http_ferme,
+  pg_get_functiondef('public.enforce_user_quota()'::regprocedure) like '%pg_advisory_xact_lock%' as quotas_serialises;

@@ -121,4 +121,10 @@ publish the other's files.
   `'unsafe-eval'`; with Supabase the device keeps nothing of the password; PIN
   attempts are reserved atomically (`pin_begin_attempt`) before comparing.
   Never describe the platform as impossible to hack.
+- **Third-party tools and skills** (founder, 2026-12-02): install only what
+  adds verified value; review an archive before using it, never execute it
+  unreviewed. Strix and the "Cybersecurity Skills" library were evaluated and
+  not installed (`docs/decisions/2026-12-02-third-party-security-tools.md`).
+  No offensive testing against production; the GitHub repository is public,
+  so no security scan may publish findings in CI logs or artifacts.
 - Verify changes by opening the affected page before committing.

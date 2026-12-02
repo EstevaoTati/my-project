@@ -140,7 +140,7 @@ Required environment:
 
 ## Step 7 — Security review round 2 (2026-12-01)
 
-Findings F-17 to F-21, `assessment.md` section 5. In this order: the function
+Findings F-17 to F-22, `assessment.md` section 5. In this order: the function
 v8 calls `pin_begin_attempt()`, which the migration creates.
 
 - [ ] Founder pastes `supabase/apply/2026-12-01_security_round2.sql` in the SQL

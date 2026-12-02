@@ -30,8 +30,19 @@
 --   them — but one configuration change would make the database an SSRF
 --   relay. Only the owner and the service role keep them.
 --
--- Additive. Tests: supabase/tests/security_round2_tests.sql, plus a parallel
--- PIN test in run-local.sh.
+-- F-22 · Medium — The per-user quotas could be outrun by parallel requests.
+--   enforce_user_quota() counted the caller's recent rows, then let the insert
+--   through. Concurrent transactions cannot see each other's uncommitted rows,
+--   so a burst all counted the same total: 60 overlapping messages were all
+--   stored against a quota of 20 a minute (found on 2026-12-02 by applying
+--   a race-condition checklist from a third-party security skills library).
+--   Same for requests (20/hour), consents and data requests. The count now
+--   runs under a transaction-scoped advisory lock per table and user, so
+--   bursts from one account are counted one by one; other accounts are not
+--   slowed.
+--
+-- Additive. Tests: supabase/tests/security_round2_tests.sql, plus parallel
+-- PIN and quota tests in run-local.sh.
 
 -- F-17 -----------------------------------------------------------------------
 create or replace function public.pin_begin_attempt(p_user uuid)
@@ -146,5 +157,34 @@ begin
     execute format('revoke execute on function %s from public, anon, authenticated', f.sig);
     execute format('grant execute on function %s to service_role', f.sig);
   end loop;
+end;
+$$;
+
+-- F-22 -----------------------------------------------------------------------
+create or replace function public.enforce_user_quota()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  uid uuid := auth.uid();
+  n   integer;
+begin
+  if uid is null then
+    return new;
+  end if;
+  -- One count at a time per account and table, held until this transaction
+  -- ends: a parallel insert from the same account waits, then counts this
+  -- row once it is committed. Without it a burst all saw the same total.
+  perform pg_advisory_xact_lock(hashtextextended(tg_table_name || ':' || uid::text, 0));
+  execute format('select count(*) from %s where %I = $1 and %I > now() - $2::interval',
+                 tg_relid::regclass, tg_argv[0], tg_argv[1])
+     into n
+    using uid, tg_argv[2];
+  if n >= tg_argv[3]::integer then
+    raise exception 'rate_limited: too many % in %', tg_table_name, tg_argv[2]
+      using errcode = 'P0001', hint = 'Réessayez plus tard.';
+  end if;
+  return new;
 end;
 $$;

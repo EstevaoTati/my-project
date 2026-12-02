@@ -5,7 +5,7 @@ puis renforce la sécurité… à tel point que ça ne soit jamais hacké »).
 
 ## What was decided
 
-Five findings fixed in the repository (details and evidence:
+Six findings fixed in the repository (details and evidence:
 `docs/security/assessment.md`, section 5):
 
 | | Finding | Fix | Reaches production by |
@@ -15,6 +15,7 @@ Five findings fixed in the repository (details and evidence:
 | F-19 | Medium — approved listings editable without review | contact details masked; trade/country/name change → back to review | migration |
 | F-20 | Medium — `http` extension callable by anon | execute revoked | migration |
 | F-21 | Medium — fast password hash kept on the device | nothing of the password kept when Supabase holds it | Netlify package |
+| F-22 | Medium — per-user quotas outrun by parallel requests (added 2026-12-02) | count serialized per account | migration |
 
 ## Why these and not more
 

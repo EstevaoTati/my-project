@@ -440,6 +440,23 @@ guesses per second on a GPU).
   accounts whose password existed only on the phone is retired.
 - Reaches users with the Netlify package.
 
+### F-22 · Medium · verified — The per-user quotas could be outrun by parallel requests
+
+Found on 2026-12-02 by applying the race-condition checklist of a
+third-party skills library (see `docs/decisions/2026-12-02-third-party-security-tools.md`).
+`enforce_user_quota()` counted the caller's recent rows and then let the
+insert through. Concurrent transactions cannot see each other's uncommitted
+rows, so a burst all counted the same total. One account could flood a
+prestataire with messages or requests, or fill the data-request queue.
+
+- **Reproduced:** 60 overlapping messages from one account — **60 stored**
+  against a quota of 20 a minute; 20 overlapping data requests — 20 stored
+  against 5 a day.
+- **Fixed:** the count runs under a transaction-scoped advisory lock per table
+  and account; bursts from one account are counted one by one, other accounts
+  are not slowed. Same burst: **5 stored** (`run-local.sh`, check S98).
+- Same migration as F-17 to F-20.
+
 ### Reviewed and found correct (round 2)
 
 - No table readable or writable by `anon`. Every admin function is closed to
@@ -460,8 +477,9 @@ guesses per second on a GPU).
 
 | Check | Result |
 |---|---|
-| Database suite on the replica (security, payment, workspace, contact, admin agent, round 2, parallel PIN) | **174/174** |
+| Database suite on the replica (security, payment, workspace, contact, admin agent, round 2, parallel PIN and quota) | **175/175** |
 | Parallel PIN attempts, v7 flow / v8 flow | 20 evaluated / **5** |
+| Overlapping data requests from one account (quota 5), before / after F-22 | 20 stored / **5** |
 | Drift, production vs repository | 0 (242Konnect objects) |
 | `deno check` of the three Edge Functions | clean |
 | PIN core logic | 17/17 |

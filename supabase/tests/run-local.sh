@@ -19,6 +19,23 @@ for m in "$here"/../migrations/*.sql; do
   run "$m"
 done
 run "$here/local/seed.sql"
+# F-22: twenty data requests from one account in overlapping transactions;
+# the quota is five a day, so exactly five may be stored.
+parallel_quota_check() {
+  local u
+  u="$(psql -X -d "$db" -A -t -c "select id from auth.users order by created_at limit 1")"
+  psql -X -q -d "$db" -c "delete from public.data_requests where user_id = '$u'" >/dev/null
+  for _ in $(seq 1 20); do
+    psql -X -q -d "$db" -c "begin; set local request.jwt.claims = '{\"sub\":\"$u\",\"role\":\"authenticated\"}'; set local role authenticated; insert into public.data_requests (kind) values ('correction'); select pg_sleep(0.3); commit;" >/dev/null 2>&1 &
+  done
+  wait
+  local stored
+  stored="$(psql -X -d "$db" -A -t -c "select count(*) from public.data_requests where user_id = '$u'")"
+  psql -X -q -d "$db" -c "delete from public.data_requests where user_id = '$u'" >/dev/null
+  local ok=f; [ "$stored" = "5" ] && ok=t
+  echo "S98 | $ok | 20 overlapping requests from one account: the quota of 5 holds | $stored"
+}
+
 # F-17: twenty PIN attempts sent at the same moment, each in its own
 # connection, must still yield exactly five evaluations before the lock.
 parallel_pin_check() {
@@ -41,7 +58,8 @@ $(psql -v ON_ERROR_STOP=0 -X -d "$db" -A -F ' | ' -t -f "$here/provider_workspac
 $(psql -v ON_ERROR_STOP=0 -X -d "$db" -A -F ' | ' -t -f "$here/contact_tests.sql" 2>&1 | sed -E 's/^ *([0-9]+) \|/C\1 |/')
 $(psql -v ON_ERROR_STOP=0 -X -d "$db" -A -F ' | ' -t -f "$here/admin_agent_tests.sql" 2>&1 | sed -E 's/^ *([0-9]+) \|/A\1 |/')
 $(psql -v ON_ERROR_STOP=0 -X -d "$db" -A -F ' | ' -t -f "$here/security_round2_tests.sql" 2>&1 | sed -E 's/^ *([0-9]+) \|/S\1 |/')
-$(parallel_pin_check)"
+$(parallel_pin_check)
+$(parallel_quota_check)"
 echo "$out" | grep -E '^\s*[PWCAS]?[0-9]+ \|' || true
 fails="$(echo "$out" | grep -cE '^\s*[PWCAS]?[0-9]+ \| f \|' || true)"
 # A payment test block that aborts prints no rows; count the error instead.
