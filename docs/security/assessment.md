@@ -421,6 +421,16 @@ from turning the database into an SSRF relay.
 - **Fixed:** execute revoked from `public`, `anon`, `authenticated`; kept for
   the owner and `service_role`. Mwinda's `refresh_reference_data()` is security
   definer and unaffected. Test S20.
+- **Production, 2026-12-02:** the grants to `anon` and `authenticated` were
+  removed, but the grant to `PUBLIC` was made by `supabase_admin`, the
+  extension's owner, and the SQL editor (`postgres`) cannot revoke it —
+  PostgreSQL only lets the grantor revoke a grant, and it says nothing.
+  Access is still closed in practice: neither `anon` nor `authenticated` has
+  usage on the `extensions` schema, and a function cannot be called without
+  it (checked in production). The apply file's closing check now tests this
+  effective access. If usage on `extensions` is ever granted to those roles,
+  the `http` functions become callable: keep it closed, or move `http` to a
+  private schema when Mwinda's `refresh_reference_data()` no longer needs it.
 
 ### F-21 · Medium · verified — A fast hash of the password stayed on the device
 

@@ -176,10 +176,14 @@ select
     and not has_function_privilege('authenticated', 'public.pin_begin_attempt(uuid)', 'execute')
     and not has_function_privilege('anon', 'public.pin_begin_attempt(uuid)', 'execute') as pin_atomique,
   exists (select 1 from pg_trigger where tgname = 'provider_listing_review_guard' and not tgisinternal) as garde_annonces,
-  coalesce((select bool_and(not has_function_privilege('anon', p.oid, 'execute')
-                            and not has_function_privilege('authenticated', p.oid, 'execute'))
+  -- Effective access: calling a function needs both execute on it and usage
+  -- on its schema. On Supabase the public execute grant is supabase_admin's
+  -- and cannot be revoked from the SQL editor (postgres); usage on the
+  -- extensions schema is what keeps users out.
+  coalesce((select bool_and(not (has_function_privilege(r, p.oid, 'execute') and has_schema_privilege(r, p.pronamespace, 'usage')))
               from pg_proc p join pg_depend d on d.objid = p.oid and d.deptype = 'e'
-              join pg_extension x on x.oid = d.refobjid and x.extname = 'http'), true) as http_ferme,
+              join pg_extension x on x.oid = d.refobjid and x.extname = 'http',
+              unnest(array['anon', 'authenticated']) r), true) as http_ferme,
   pg_get_functiondef('public.enforce_user_quota()'::regprocedure) like '%pg_advisory_xact_lock%' as quotas_serialises,
   to_regprocedure('public.security_drift()') is null
     or not exists (select 1 from public.security_drift()) as aucune_derive;
