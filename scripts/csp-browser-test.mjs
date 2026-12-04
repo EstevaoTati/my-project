@@ -95,7 +95,8 @@ await page.evaluate(() => {
 });
 const t0 = Date.now();
 await page.locator("#contactForm [type=submit]").click();
-await page.waitForFunction(() => /MSG-261204-ABCDEF/.test(document.querySelector("#contactForm .form-status")?.textContent || ""), null, { timeout: 30000 }).catch(() => {});
+// Poll from Node (no page-side eval): the solver may take seconds on a slow runner.
+for (let i = 0; i < 240 && !/MSG-261204-ABCDEF/.test((await page.locator("#contactForm .form-status").textContent()) || ""); i++) await page.waitForTimeout(250);
 const status = await page.locator("#contactForm .form-status").textContent();
 ok(seen.length === 2 && !seen[0].pow && seen[1].pow?.solution, `browser solved the challenge and resent once (${seen.length} requests, ${Date.now() - t0} ms at ${BITS} bits)`);
 ok(/MSG-261204-ABCDEF/.test(status || ""), `visitor sees the success message with the reference ("${(status || "").trim().slice(0, 80)}")`);
