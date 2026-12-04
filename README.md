@@ -60,7 +60,8 @@ python3 -m http.server 8080           # local preview (forms answer 501 locally)
 1. New Netlify site from this repo (no base directory: the repo root is the site).
 2. Supabase: run `supabase/migrations/0001_init.sql`, then `0002_ai_agents.sql`. Enable MFA on every team
    account (Studio is the admin for v1 — see below).
-3. Netlify env vars: `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `IP_SALT` (random).
+3. Run `supabase/migrations/0004_security.sql` too (security engine).
+4. Netlify env vars: `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SECURITY_SECRET` (random, ≥ 32 chars).
    Optional e-mail alerts: `RESEND_API_KEY`, `NOTIFY_TO`, `NOTIFY_FROM`.
 4. In `netlify.toml`, replace `https://*.supabase.co` in `connect-src` with the
    exact project host.
@@ -98,6 +99,12 @@ Everything AI-produced is a **draft for the editorial team**, said in the e-mail
 | `AGENTS_DAILY_MAX` | no | default 10 manuscripts/day sent to AI (cost cap); beyond, the house is told |
 | `AGENTS_MAX_WORDS` | no | default 250 000 |
 | `EDIT_MODEL`, `MANUS_PROFILE` | no | model / Manus agent profile overrides |
+| `SECURITY_SECRET` | **yes** | ≥ 32 random chars (`openssl rand -base64 48`): master key for IP pseudonyms and challenges — `docs/security.md` |
+| `SECURITY_NOTIFY_TO` | no | security alerts and weekly digest (default: the house mailbox) |
+| `MANUS_FILE_HOSTS` | recommended | comma list of hosts Manus files may be downloaded from (closes DNS rebinding); see `egress` events for the hosts in use |
+| `MANUS_LINK_HOSTS` | no | hosts allowed for the Manus task link in e-mails (default `manus.im,manus.ai`) |
+| `SECURITY_POW_BITS` | no | proof-of-work difficulty for elevated-risk visitors (default 14 ≈ 1-2 s) |
+| `ALLOWED_ORIGINS` | no | extra https origins allowed to POST (the site's own host is always allowed) |
 
 Step-by-step setup (Supabase, Resend, Anthropic, Manus, Netlify) and the
 Make alternative: `docs/setup-email-and-agents.md`. Optional Make hand-off:

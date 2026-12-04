@@ -6,22 +6,24 @@
 //  * delivery: sends the email once both are final, retrying a failed send.
 // Scheduled functions cannot be called over HTTP in production.
 import { env, db, out, kick, pollDesign, nudgeDesign, deliverIfReady } from "./_agents.mjs";
+import { safeFetch, acceptDeliverable } from "./_security.mjs";
 
 const HOUR = 3600 * 1000;
 
-async function fetchCapped(url, max = 100 * 1024 * 1024) {
-  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 120000);
-  try {
-    const res = await fetch(url, { signal: ctl.signal });
-    if (!res.ok) throw new Error(`download ${res.status}`);
-    const len = Number(res.headers.get("content-length") || 0);
-    if (len > max) throw new Error(`file too large (${len} bytes)`);
-    const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length > max) throw new Error("file too large");
-    return { buf, type: res.headers.get("content-type") || "application/octet-stream" };
-  } finally { clearTimeout(t); }
+// Manus returns file URLs. They are untrusted: a manuscript can carry a prompt
+// injection that makes the design agent "attach" http://169.254.169.254/… or
+// an internal address. safeFetch enforces https, public DNS answers only,
+// re-validated redirects, a size cap and a timeout; MANUS_FILE_HOSTS (comma
+// list) narrows it to Manus's own file hosts once they are known — every host
+// actually used is recorded as an `egress` security event to make that easy.
+// Test seam: the suite injects a DNS resolver here. Module state, not an env
+// variable or a request field, so nothing outside the process can set it.
+export const egressIO = {};
+const fileHosts = () => env("MANUS_FILE_HOSTS").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
+async function secEvent(kind, severity, detail) {
+  console.log(JSON.stringify({ sec: 1, at: new Date().toISOString(), route: "ai-agents-poll", kind, severity, detail }));
+  try { await db.insert("security_events", { route: "ai-agents-poll", kind, severity, detail }); } catch { /* 0004 not run */ }
 }
-
 export default async () => {
   if (env("AGENTS_ENABLED", "true") === "false") return new Response("disabled");
   const since = new Date(Date.now() - 72 * HOUR).toISOString();
@@ -37,8 +39,16 @@ export default async () => {
           const saved = [];
           for (const f of r.files) {
             const safe = f.name.replace(/[^a-zA-Z0-9._-]+/g, "-").slice(0, 100);
-            try { const { buf, type } = await fetchCapped(f.url); await out.upload(`${job.ref}/couverture/${safe}`, buf, type); saved.push({ file: `${job.ref}/couverture/${safe}`, name: f.name, bytes: buf.length }); }
-            catch (e) { console.error("design file", f.name, e.message); }
+            try {
+              const { buf, host } = await safeFetch(f.url, { maxBytes: 100 * 1024 * 1024, allowHosts: fileHosts(), ...egressIO, onEgress: (h) => secEvent("egress", 0, { host: h, job: job.ref }) });
+              const ok = acceptDeliverable(safe, buf);
+              if (!ok.ok) { await secEvent("deliverable_rejected", 3, { reason: ok.reason, name: safe, host, job: job.ref }); continue; }
+              await out.upload(`${job.ref}/couverture/${safe}`, buf, ok.type);
+              saved.push({ file: `${job.ref}/couverture/${safe}`, name: safe, bytes: buf.length });
+            } catch (e) {
+              console.error("design file", safe, e.message);
+              if (e.reason) await secEvent("egress_blocked", 3, { reason: e.reason, job: job.ref });
+            }
           }
           await set({ design_status: saved.length ? "done" : "failed", design_outputs: saved, design_message: r.message || null, design_error: saved.length ? null : "La tâche Manus s'est terminée sans fichier téléchargeable." });
         } else if (r.state === "waiting") {

@@ -1,0 +1,69 @@
+# LES ÉLITES — security pipeline (docs/security.md §SDLC).
+# Every push / PR on les-elites-standalone: dependency audit (SCA), SBOM,
+# secret scan + security gate (the same gate Netlify runs before deploying),
+# adversarial integration tests, database tests on a real PostgreSQL with
+# Supabase's roles, and browser tests with the production CSP enforced.
+# A failed step fails the run; nothing is skipped silently.
+name: les-elites-security
+on:
+  push:
+    branches: [les-elites-standalone]
+  pull_request:
+    branches: [les-elites-standalone]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: les-elites-security-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      CI_REQUIRE_DB: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install (lockfile only)
+        run: npm ci --ignore-scripts
+      - name: Software composition analysis (fails on high/critical)
+        run: npm audit --omit=dev --audit-level=high
+      - name: SBOM (CycloneDX)
+        run: npm sbom --sbom-format cyclonedx --omit dev > sbom.cdx.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: sbom.cdx.json
+      - name: Security gate (secret scan, unit + adversarial tests, CSP, posture)
+        run: node scripts/security-gate.mjs
+      - name: Attack test (real submit function, fake Supabase)
+        run: node scripts/attack-test.mjs
+      - name: Agents end-to-end incl. hostile agent output
+        run: node scripts/agents-test.mjs
+      - name: Database security (migrations 0001-0004 on PostgreSQL)
+        run: node scripts/db-security-test.mjs
+      - name: Playwright + Chromium
+        run: npm i --no-save --prefix /tmp/pw playwright@1.47.2 && npx --prefix /tmp/pw playwright install --with-deps chromium
+      - name: Browser — production CSP enforced, proof-of-work flow
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+        run: node scripts/csp-browser-test.mjs
+      - name: Browser — smoke test
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+        run: node scripts/smoke-test.mjs
