@@ -1,12 +1,18 @@
 {
   "name": "les-elites-publishing-house",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "Static site + Netlify functions. Runtime deps are bundled into the functions only.",
   "scripts": {
     "pages": "node scripts/build-pages.mjs",
-    "check": "node scripts/build-pages.mjs --check && node --check netlify/functions/submit.mjs",
-    "test": "node scripts/smoke-test.mjs"
+    "check": "node scripts/security-gate.mjs",
+    "test": "node scripts/smoke-test.mjs",
+    "security": "node scripts/security-gate.mjs",
+    "test:security": "node scripts/security-test.mjs && node scripts/attack-test.mjs && node scripts/agents-test.mjs",
+    "test:db": "node scripts/db-security-test.mjs",
+    "test:browser": "node scripts/csp-browser-test.mjs && node scripts/smoke-test.mjs",
+    "csp": "node scripts/csp.mjs --write"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

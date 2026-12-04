@@ -12,6 +12,7 @@ import {
   env, db, download, out, signedUrl, secretOk, kick, extractText, chunkText, wordCount,
   editChunk, editorialReport, buildDocx, startDesign, deliverIfReady, MAX_WORDS, EDIT_CONCURRENCY,
 } from "./_agents.mjs";
+import { flagInjection } from "./_security.mjs";
 
 const BUDGET_MS = Number(env("AGENTS_BUDGET_MS", String(11 * 60 * 1000))); // headroom under Netlify's 15 min
 const MAX_PASSES = 10;
@@ -58,7 +59,7 @@ export default async (req) => {
         else {
           const chunks = chunkText(text);
           await out.upload(work("source.json"), Buffer.from(JSON.stringify(chunks)), "application/json");
-          await set({ edit_status: "running", edit_total: chunks.length, edit_done: 0, edit_outputs: { done: [], passes: 0, words: wordCount(text) } });
+          await set({ edit_status: "running", edit_total: chunks.length, edit_done: 0, edit_outputs: { done: [], passes: 0, words: wordCount(text), injection: flagInjection(text).flagged } });
         }
       }
       state = (await db.get("ai_jobs", `id=eq.${jobId}&select=edit_status,edit_outputs`))[0];
@@ -99,7 +100,7 @@ export default async (req) => {
         const edited = results.map((r) => r.edited_text).join("\n\n");
         const changes = results.flatMap((r, i) => r.changes.map((c) => ({ ...c, part: i + 1 })));
         const flagged = results.filter((r) => r.failed || r.refused || r.shortened).length;
-        const stats = { words: prog.words, chunks: chunks.length, changes: changes.length, flagged };
+        const stats = { words: prog.words, chunks: chunks.length, changes: changes.length, flagged, injection: !!prog.injection };
         const report = await editorialReport(meta, results.map((r) => r.notes), chunks[0].slice(0, 12000), stats);
         const changeLines = changes.slice(0, 400).map((c) => `[Extrait ${c.part} · ${c.kind}] « ${c.before} » → « ${c.after} » — ${c.reason}`).join("\n\n");
         const docx = await buildDocx({ title: sub.title, subtitle: `${sub.name} — version corrigée par l'agent éditorial (à relire)`, sections: [{ text: edited }] });

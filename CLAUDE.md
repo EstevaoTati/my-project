@@ -58,12 +58,27 @@ esbuild) + Supabase (Postgres + private Storage). Netlify site = repo root.
   Gmail password is used. **Never commit API keys** — Netlify env vars only.
   `docs/decisions/2026-11-28-les-elites-ai-agents.md`.
 
+- **Security engine** (December 2026): every function request goes through
+  `netlify/functions/_security.mjs` (validation, token buckets in Postgres,
+  risk score → 428 proof-of-work → 429, file inspection + quarantine,
+  SSRF-safe egress for agent URLs, audit events). Spec, threat model and
+  runbooks: `docs/security.md`. Rules: untrusted URLs only through
+  `safeFetch`; uploaded or agent-produced files only after `inspectFile` /
+  `acceptDeliverable`; no inline scripts or `on*=` handlers without
+  `node scripts/csp.mjs --write`; never return database errors or secrets
+  in a response; never weaken a control to make a test pass.
+  `docs/decisions/2026-12-04-les-elites-security-engine.md`.
+- **The Netlify build command is the security gate** (`scripts/security-gate.mjs`):
+  a failure blocks the deploy. Never add a skip flag; fix the finding.
+
 ## Before committing
 
 ```bash
-node scripts/build-pages.mjs --check
+node scripts/security-gate.mjs   # what Netlify runs: secrets, CSP, pages, unit tests
+node scripts/attack-test.mjs     # after touching submit / _security
 node scripts/agents-test.mjs     # after touching the functions
-node scripts/smoke-test.mjs      # Playwright, whole site
+node scripts/csp-browser-test.mjs && node scripts/smoke-test.mjs   # Playwright
+PGHOST=… node scripts/db-security-test.mjs   # after touching a migration
 ```
 
 Record significant decisions in `docs/decisions/` (one dated file each).

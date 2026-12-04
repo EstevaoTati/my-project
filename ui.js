@@ -171,5 +171,12 @@
   // i18n applied before these keys existed on first paint: re-apply once.
   if (L() !== 'fr') window.i18n.apply(L());
 
+  // Framed images that fail to load fall back to the caption only (was an
+  // inline onerror attribute; the CSP now forbids inline handlers).
+  document.querySelectorAll('img[data-fallback]').forEach((img) => {
+    const off = () => { const f = img.closest('figure'); if (f) f.classList.add('noimg'); };
+    if (img.complete && !img.naturalWidth) off(); else img.addEventListener('error', off, { once: true });
+  });
+
   window.LE_UI = { open, bookHTML, esc, A, bookUrl, authorUrl, collName };
 })();

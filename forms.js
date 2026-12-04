@@ -52,10 +52,31 @@
     }
     return mark(form, errs);
   }
-  async function post(body) {
+  // Elevated-risk visitors get a proof-of-work challenge (HTTP 428) instead of
+  // a CAPTCHA: find n with SHA-256(token ":" n) starting with `bits` zero bits
+  // (~1 s at the default 14 bits), then resend. Ordinary visitors never see it.
+  function zeroBits(d, bits) { for (let i = 0; i < bits; i++) if (d[i >> 3] & (0x80 >> (i & 7))) return false; return true; }
+  async function solve(token, bits) {
+    if (!(window.crypto && crypto.subtle) || !(bits > 0 && bits <= 24)) return null;
+    const enc = new TextEncoder();
+    // 256 digests per await: one await per hash costs ~10x in round trips.
+    for (let base = 0; base < (1 << 24); base += 256) {
+      const batch = [];
+      for (let n = base; n < base + 256; n++) batch.push(crypto.subtle.digest('SHA-256', enc.encode(token + ':' + n)));
+      const ds = await Promise.all(batch);
+      for (let i = 0; i < ds.length; i++) if (zeroBits(new Uint8Array(ds[i]), bits)) return String(base + i);
+      if ((base >> 8) % 16 === 15) await new Promise((r) => setTimeout(r));
+    }
+    return null;
+  }
+  async function post(body, tries) {
     const r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
     let j = {};
     try { j = await r.json(); } catch (e) {}
+    if (r.status === 428 && j.challenge && (tries || 0) < 2) {
+      const solution = await solve(j.challenge.token, j.challenge.bits);
+      if (solution !== null) return post({ ...body, pow: { token: j.challenge.token, solution } }, (tries || 0) + 1);
+    }
     return { status: r.status, ...j };
   }
   function say(form, key, vars, cls) {
@@ -155,7 +176,7 @@
         try { r = await post(data); } catch (e) { code = 'N'; }
         if (!code && !r.ok) {
           if (r.status === 422 || r.status === 429) return fail(form, 'R' + r.status, r); // the visitor can fix these
-          code = 'R' + r.status + (r.upstream ? '-' + r.upstream : '') + (r.code ? '-' + r.code : '');
+          code = 'R' + r.status + (r.upstream ? '-' + r.upstream : '') + (r.rid ? '-' + r.rid : '');
         }
         if (!code) {
           let up = null;
@@ -165,7 +186,9 @@
         if (!code) {
           let done = {};
           try { done = await post({ kind: 'manuscript-done', ref: r.ref, claim: r.claim }); } catch (e) {}
-          if (!done.ok) code = 'D' + (done.status || 0) + (done.upstream ? '-' + done.upstream : '');
+          // A file refused by the security inspection is not retried by e-mail.
+          if (done.status === 422) return fail(form, 'D422', done);
+          if (!done.ok) code = 'D' + (done.status || 0) + (done.upstream ? '-' + done.upstream : '') + (done.rid ? '-' + done.rid : '');
         }
         if (code) return directMail(form, data, file, code);
         form.reset();

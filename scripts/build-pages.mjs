@@ -24,7 +24,7 @@ const D = load("data/catalog.js", "LE_DATA");
 const C = load("content.js", "LE_CONTENT");
 const CHECK = process.argv.includes("--check");
 const ORIGIN = D.site.origin.replace(/\/$/, "");
-const V = "v=10";
+const V = "v=13";
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fr = (k) => { const v = C.fr[k]; if (v === undefined) throw new Error("missing content key " + k); return v; };
 // <tag data-i18n="key">French</tag>
@@ -308,7 +308,7 @@ const dust = () => `<div class="dust" aria-hidden="true">${Array.from({ length: 
     </section>
     <section class="wrap split-2">
       <div data-reveal="left">
-        <figure class="framed" data-tilt><img src="${mv("assets/scenes/hall.jpg")}" alt="" loading="lazy" onerror="this.closest('figure').classList.add('noimg')"><figcaption><span class="big" data-count="2025">2025</span><span data-i18n="about.founded">${esc(fr("about.founded"))}</span></figcaption></figure>
+        <figure class="framed" data-tilt><img src="${mv("assets/scenes/hall.jpg")}" alt="" loading="lazy" data-fallback><figcaption><span class="big" data-count="2025">2025</span><span data-i18n="about.founded">${esc(fr("about.founded"))}</span></figcaption></figure>
       </div>
       <div data-reveal="right">
         ${T("p", "about.body", 'class="body body-lg"')}

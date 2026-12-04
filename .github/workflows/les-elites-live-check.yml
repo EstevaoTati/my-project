@@ -1,4 +1,4 @@
-# run: 20261129T1215 (after rollback to v10)
+# run: 20261204T0300 (security engine)
 # LES ÉLITES — read-only check of the live site against this repository.
 # Runs on GitHub's runners. Writes nothing: the API probes are refused on purpose.
 name: les-elites-live-check
@@ -31,4 +31,14 @@ jobs:
           echo "== editorial dashboard API (expect 401 signin, or 501 until configured)"
           curl -sS -o r.txt -w "HTTP %{http_code} " -X POST "$U/api/editorial" -H "origin: $U" -H "x-requested-with: editorial" -H "content-type: application/json" --data '{"action":"me"}'; cat r.txt; echo
           echo "== new home (expect 7 chapters)"; curl -sS "$U/" | grep -o 'class="chapter ch-[a-z]*"' | tr '\n' ' '; echo
+          echo "== SECURITY: page headers (expect CSP without unsafe-inline in script-src, DENY, same-origin COOP)"
+          curl -sSI "$U/contact.html" | grep -iE '^(content-security-policy|x-frame-options|cross-origin-opener-policy|strict-transport-security|x-content-type-options):' | sed -E 's/sha256-[^ ]+/sha256-…/g'
+          curl -sSI "$U/contact.html" | grep -i '^content-security-policy:' | grep -oE "script-src [^;]*" | grep -q "unsafe-inline" && echo "!! script-src still allows unsafe-inline" || echo "script-src: hashes only"
+          echo "== SECURITY: API hardening deployed? (expect x-request-id + nosniff + no-store)"
+          curl -sS -D h.txt -o r.txt -X POST "$U/api/submit" -H "origin: $U" -H "content-type: application/json" --data '{"kind":"probe"}'; grep -iE '^(x-request-id|x-content-type-options|cache-control|content-security-policy):' h.txt
+          echo "== SECURITY: wrong content type (expect 415)";  curl -sS -o /dev/null -w "HTTP %{http_code}\n" -X POST "$U/api/submit" -H "origin: $U" -H "content-type: text/plain" --data 'x'
+          echo "== SECURITY: foreign origin (expect 403)";      curl -sS -o /dev/null -w "HTTP %{http_code}\n" -X POST "$U/api/submit" -H "origin: https://evil.example" -H "content-type: application/json" --data '{"kind":"contact"}'
+          echo "== SECURITY: private paths (expect 404 each)"
+          for p in /scripts/security-gate.mjs /supabase/migrations/0004_security.sql /docs/security.md /netlify/functions/_security.mjs /package.json; do printf "%s " "$p"; curl -sS -o /dev/null -w "HTTP %{http_code}\n" "$U$p"; done
+          echo "== SECURITY: forms.js carries the challenge solver (expect 1)"; curl -sS "$U/forms.js?v=13" | grep -c "crypto.subtle.digest" || true
 

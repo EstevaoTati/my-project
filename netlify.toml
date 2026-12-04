@@ -2,7 +2,7 @@
 # Repository root = site root (no base directory).
 [build]
   publish = "."
-  command = ""
+  command = "node scripts/security-gate.mjs"
   functions = "netlify/functions"
 
 [functions]
@@ -112,11 +112,13 @@
   [headers.values]
     # Replace <project>.supabase.co with the real project host (manuscript
     # files are PUT straight to Supabase Storage from the browser).
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'self' https://*.supabase.co; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'sha256-+L8UlgT3cZuD2+ijEVd5ZeaHuzkulqus3MwPyYr8QTA=' 'sha256-063Pje4tFlwgGfz+j4EWsKtsB3zT7SA6CdUZ4D0P51M=' 'sha256-0vwequD7YpfJlkmSaeCSY/LoZZPRxIK7YbZLdE2OR4w=' 'sha256-5i3L3BbtTG0VEKCp2U1RItKVeLI5ZbXD29A+NH+9aF4=' 'sha256-7i5gENMIjXB5JuWbZTD7SOxo5mXfhaoLSHNTjCkHXt4=' 'sha256-K61D2MVYc7NPkPV65HKHJ9uhftFrFgy+AgoEY6gCNYY=' 'sha256-O794X8DxAqJdXMgHTxzzdYJT/fZdMnO3kO3h8XCHhaE=' 'sha256-R2hfZzf+Ba5sFKZzO7EeTdVjOQQoEmmraL5F7jWEyPc=' 'sha256-RKlasz1b3W3cMIBiuV7Ycc5Vpwe5abzzy6zvFRiAzXU=' 'sha256-Ssi6gPqow+IMnhen9us/aLNVhyzZCinBEcqUyF4UoJI=' 'sha256-U8SV7ZT3Q2Es62VXF1Of8kUYYO9ItdqCO8gcBsi4G5E=' 'sha256-X2IkPChEvEVajBf2g4i7CqprQGLABZ2dcCVV8besOIA=' 'sha256-du/R2BouGTje+BTB9S8N2Mrwan4gaWlgyKACa+7mmRo=' 'sha256-jVy1Lhepcp1p6h7uMP94OnhQQdh6FQ7DYqtfTPnqlJw=' 'sha256-lWi1RyzFN7QppDgwq8CuVAT7Q/iCf05NRmylvFBgjVE=' 'sha256-rusrnCPoNxUrAC3nwkVD6RQWiljjK4xQ0OpZL2PlvXQ=' 'sha256-urXNumMz5wEb0jQJMcGTVh4sTs0PG532vvqe8e1ix40=' 'sha256-vioNl3SR6jsHDvDR7mn5QT6SUUbesPZr3siGu2GMuz4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'self' https://*.supabase.co; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=(), interest-cohort=()"
     Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+    X-Frame-Options = "DENY"
+    Cross-Origin-Opener-Policy = "same-origin"
 [[headers]]
   for = "/media/*"
   [headers.values]
