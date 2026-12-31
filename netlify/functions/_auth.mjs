@@ -20,6 +20,7 @@
 // Supabase project used by MWINDA alone (see docs/supabase-setup.md: a project
 // shared with another product shares its user list).
 import { createHash } from "node:crypto";
+import { pseudonym } from "./_security.mjs";
 
 const TIMEOUT_MS = 8000;
 export const ACCESS_COOKIE = "__Host-mw_session";
@@ -217,4 +218,4 @@ export function cleanName(v) {
   return v.replace(/[\u0000-\u001f\u007f<>]/g, "").trim().slice(0, 80);
 }
 
-export const emailKey = (email) => createHash("sha256").update("acct:" + email).digest("hex").slice(0, 24);
+export const emailKey = (email) => pseudonym("acct", email).slice(0, 24);

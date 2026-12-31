@@ -63,6 +63,7 @@ createServer(async (req, res) => {
   if (p === "/bi") p = "/bi.html";
   if (p === "/os") p = "/os.html";
   if (/^\/(account|login|signup)(\/|$)/.test(p)) p = "/account.html";
+  if (!extname(p)) { try { if ((await stat(join(ROOT, p + ".html"))).isFile()) p += ".html"; } catch { /* not a page */ } }
   const file = join(ROOT, normalize(p).replace(/^(\.\.[/\\])+/, ""));
   try {
     const st = await stat(file);

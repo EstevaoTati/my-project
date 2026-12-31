@@ -309,10 +309,19 @@ const B = await signedIn(`eve.${run}@example.test`);
 {
   const { readdirSync, readFileSync } = await import("node:fs");
   const root = new URL("../../", import.meta.url).pathname;
-  const pub = readdirSync(root).filter((f) => /\.(html|js|css|json)$/.test(f) && !/^package/.test(f));
+  // Everything Netlify publishes: the repo root minus the paths that
+  // _redirects forces to 404 (and dot-folders, which are never linked).
+  const BLOCKED = /^(docs|scripts|data|supabase|netlify|node_modules|\.(?!well-known)[^/]+)(\/|$)|^package(-lock)?\.json$|^CLAUDE\.md$/;
+  const walk = (dir) => readdirSync(root + dir, { withFileTypes: true }).flatMap((e) => {
+    const rel = dir + e.name;
+    if (BLOCKED.test(rel)) return [];
+    return e.isDirectory() ? walk(rel + "/") : (/\.(html|js|css|json|txt|xml|webmanifest)$/.test(e.name) ? [rel] : []);
+  });
+  const pub = walk("");
   const bad = /(sk-ant-[\w-]{8,}|service_role|SUPABASE_SERVICE_KEY|SUPABASE_ANON_KEY|eyJhbGciOi[\w-]{20,}|BI_DISPATCH_SECRET|FOUNDER_KEY\s*[=:]\s*["'][^"']+)/;
   for (const f of pub) assert.ok(!bad.test(readFileSync(root + f, "utf8")), "secret-looking string in public file " + f);
-  ok(`no API key, service key or JWT in the ${pub.length} public root files`);
+  assert.ok(pub.some((f) => f.startsWith("services/")), "the scan missed services/");
+  ok(`no API key, service key or JWT in the ${pub.length} published files`);
 }
 
 console.log(`\nALL ${passed} SECURITY CHECKS PASSED`);

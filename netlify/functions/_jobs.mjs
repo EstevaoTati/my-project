@@ -40,7 +40,9 @@ export function signDispatch(raw) {
 /** Constant-time check of a dispatch signature. */
 export function dispatchValid(raw, sig) {
   const expected = signDispatch(raw);
-  if (!expected || typeof sig !== "string" || sig.length !== expected.length) return false;
+  // Hex only: a 64-character non-hex string would decode to fewer bytes and
+  // make timingSafeEqual throw instead of answering "no".
+  if (!expected || typeof sig !== "string" || !/^[0-9a-f]{64}$/.test(sig)) return false;
   return timingSafeEqual(Buffer.from(expected, "hex"), Buffer.from(sig, "hex"));
 }
 export const DISPATCH_MAX_AGE_MS = 120_000;

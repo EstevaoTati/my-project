@@ -44,7 +44,9 @@ function buildPolicy(frameAncestors) {
     // for GSAP on index.html. Every allowed script origin is a place someone
     // else's code can enter the site from — keep the list as short as the
     // pages actually require.
-    `script-src 'self' ${scriptHashes().join(" ")} https://cdn.jsdelivr.net`,
+    // No third-party script origin at all: GSAP (jsDelivr) left with the
+    // redesign, and every allowed origin is a door for someone else's code.
+    `script-src 'self' ${scriptHashes().join(" ")}`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data:",
@@ -90,10 +92,12 @@ sync(
 );
 
 // _headers — kept in sync so `netlify deploy --dir=.` and Drop behave the same.
+// In _headers a trailing "# ..." would become part of the header value, so
+// the marker sits on its own comment line just above the policy.
 sync(
   join(ROOT, "_headers"),
-  /^( *)Content-Security-Policy: .* # csp:(default|strict)$/gm,
-  (indent, kind) => `${indent}Content-Security-Policy: ${POLICIES[kind]} # csp:${kind}`,
+  /^( *)# csp:(default|strict)\n *Content-Security-Policy: .*$/gm,
+  (indent, kind) => `${indent}# csp:${kind}\n${indent}Content-Security-Policy: ${POLICIES[kind]}`,
 );
 
 if (check && stale) {

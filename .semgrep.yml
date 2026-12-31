@@ -1,0 +1,82 @@
+# Project rules — blocking in CI (.github/workflows/security.yml).
+# Each encodes a decision already documented in docs/security/: breaking one
+# reintroduces a known hole. Run locally: semgrep --config .semgrep.yml --metrics=off
+rules:
+  - id: no-raw-html-sinks
+    message: >-
+      Writing HTML from a string is an XSS sink. Build nodes and set
+      textContent (see h() in bi.js). Static dictionary strings go through
+      i18n's data-i18n-html, never user or model data.
+    severity: ERROR
+    languages: [javascript]
+    paths:
+      exclude: [scripts/, netlify/, i18n.js, "*.min.js"]
+    pattern-either:
+      - pattern: $X.innerHTML = $V
+      - pattern: $X.outerHTML = $V
+      - pattern: $X.insertAdjacentHTML(...)
+      - pattern: document.write(...)
+      - pattern: document.writeln(...)
+
+  - id: no-dynamic-code
+    message: Never execute strings as code (eval, Function, string timers).
+    severity: ERROR
+    languages: [javascript]
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+      - pattern: setTimeout("...", ...)
+      - pattern: setInterval("...", ...)
+
+  - id: no-shell-in-functions
+    message: Functions never spawn processes; nothing here needs a shell.
+    severity: ERROR
+    languages: [javascript]
+    paths:
+      include: [netlify/functions/]
+    pattern-either:
+      - pattern: require("child_process")
+      - pattern: import "child_process"
+      - pattern: import $X from "child_process"
+      - pattern: import { $X } from "node:child_process"
+      - pattern: import $X from "node:child_process"
+
+  - id: no-wildcard-cors
+    message: >-
+      No CORS headers are emitted on purpose: cross-origin reads must stay
+      blocked. CORS is not authentication either way.
+    severity: ERROR
+    languages: [javascript]
+    paths:
+      include: [netlify/functions/]
+    pattern-regex: (?i)access-control-allow-origin
+
+  - id: no-privileged-key-in-browser-code
+    message: >-
+      A privileged credential name in browser code means it is about to be
+      shipped to every visitor. Keys live in Netlify env vars, read by functions.
+    severity: ERROR
+    languages: [javascript]
+    paths:
+      exclude: [netlify/, scripts/, supabase/]
+    pattern-regex: (SUPABASE_SERVICE_KEY|SUPABASE_ANON_KEY|service_role|ANTHROPIC_API_KEY|BI_DISPATCH_SECRET|sk-ant-)
+
+  - id: project-query-without-owner
+    message: >-
+      Every projects query must be scoped to the session's user id
+      (own(userId, id) or user_id=eq.). Otherwise any account reads any project.
+    severity: ERROR
+    languages: [javascript]
+    paths:
+      include: [netlify/functions/project.mjs]
+    patterns:
+      - pattern-either:
+          - pattern: select("projects", $Q)
+          - pattern: update("projects", $Q, ...)
+          - pattern: remove("projects", $Q)
+      - pattern-not: select("projects", `...${own(...)}...`)
+      - pattern-not: update("projects", own(...), ...)
+      - pattern-not: remove("projects", own(...))
+      - metavariable-regex:
+          metavariable: $Q
+          regex: ^(?![\s\S]*(own\(|user_id=eq\.))

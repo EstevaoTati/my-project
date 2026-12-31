@@ -1,5 +1,10 @@
 // Full BI suite in a real browser against the real functions (fake model).
-import { chromium, devices } from "playwright-core";
+import { createRequire } from "node:module";
+// playwright-core when installed here, else the machine's global playwright.
+const require = createRequire(import.meta.url);
+let pw;
+try { pw = await import("playwright-core"); } catch { pw = require("playwright"); }
+const { chromium, devices } = pw;
 import { readFileSync, writeFileSync } from "node:fs";
 import assert from "node:assert/strict";
 const BASE = "http://127.0.0.1:4700";
@@ -26,7 +31,9 @@ async function fresh(size = "1280x900") {
   const ip = `10.${run}.0.${++clients}`;
   // Same-origin only: on a cross-origin font request the extra header forces a
   // CORS preflight that Google Fonts refuses.
-  await ctx.route(BASE + "/**", (r) => r.continue({ headers: { ...r.request().headers(), "x-nf-client-connection-ip": ip } }));
+  // allHeaders(), not headers(): the latter leaves out Cookie, and the
+  // override would then sign every request out.
+  await ctx.route(BASE + "/**", async (r) => r.continue({ headers: { ...(await r.request().allHeaders()), "x-nf-client-connection-ip": ip } }));
   const page = await ctx.newPage();
   if (LOCAL_FONTS) await page.route("https://fonts.googleapis.com/**", (r) => r.fulfill({ contentType: "text/css", body: LOCAL_FONTS }));
   page.problems = [];
@@ -34,10 +41,35 @@ async function fresh(size = "1280x900") {
   page.on("pageerror", (e) => page.problems.push("pageerror: " + e.message));
   page.on("console", (m) => { if (m.type() === "error" && !/501|Failed to load resource/.test(m.text())) page.problems.push("console: " + m.text()); });
   page.on("request", (r) => { if (r.url().endsWith("/functions/bi") && r.method() === "POST") page.posts.push({ stage: JSON.parse(r.postData()).stage, kb: +(Buffer.byteLength(r.postData()) / 1024).toFixed(1) }); });
-  await page.goto(BASE + "/bi", { waitUntil: "domcontentloaded" });
-  await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
-  await page.reload({ waitUntil: "domcontentloaded" });
+  await signIn(page, ip);
   return { ctx, page };
+}
+
+/**
+ * Every BI session needs a verified account: create one for this context
+ * (signup + the confirmation link from the fake mailbox), then sign in
+ * through the real login page, which lands on /bi via ?next=.
+ */
+async function signIn(page, ip) {
+  const email = `e2e.${run}.${clients}.${Date.now()}@example.test`;
+  const password = "harness passphrase 1";
+  const post = (body) => fetch(BASE + "/.netlify/functions/auth", {
+    method: "POST",
+    headers: { "content-type": "application/json", origin: BASE, "sec-fetch-site": "same-origin", "x-nf-client-connection-ip": ip },
+    body: JSON.stringify(body),
+  });
+  const r = await post({ action: "signup", email, password, accept: true, name: "E2E" });
+  if (!r.ok) throw new Error("signup failed: HTTP " + r.status);
+  const [mail] = await (await fetch("http://127.0.0.1:4701/__mail?to=" + encodeURIComponent(email))).json();
+  const v = await post({ action: "confirm", token_hash: mail.token_hash, type: "email" });
+  if (!v.ok) throw new Error("confirm failed: HTTP " + v.status);
+  await page.goto(BASE + "/account/login?next=/bi", { waitUntil: "domcontentloaded" });
+  await page.fill("#li-email", email);
+  await page.fill("#li-pw", password);
+  await Promise.all([page.waitForURL((u) => u.pathname === "/bi", { timeout: 15000 }), page.click("#loginForm button[type=submit]")]);
+  try { await page.waitForSelector("#biApp:not([hidden]) #step-start.active", { timeout: 15000 }); }
+  catch (e) { throw new Error("app did not open after sign-in: " + page.url() + " " + JSON.stringify(await page.evaluate(() => ({ gate: document.getElementById("biGate")?.hidden, app: document.getElementById("biApp")?.hidden, step: document.querySelector(".step.active")?.id, note: document.getElementById("gateNote")?.textContent }))) + " " + page.problems.join(" | ")); }
+  page.email = email;
 }
 async function fillStart(page) {
   await page.click("#intentChips button >> nth=0");
@@ -85,10 +117,24 @@ await scenario("step-by-step", async () => {
   for (const must of ["Résumé exécutif", "Key risks and first mitigations", "Assumptions to validate before investing", "Business model canvas", "Financial projection — year 1", "Execution roadmap"]) assert.ok(heads.some((h) => h.startsWith(must)), "missing " + must);
   assert.ok(await page.isHidden("#btnAllMissing"), "missing-sections button should hide when complete");
   const fname = await downloadPdf(page, "suite-step.pdf");
-  // access link: server storage is off here (501) — the message must be visible on this step
+  // Project link: owner-only, saved to the account first.
   await page.click("#btnLink");
-  await page.waitForFunction(() => document.getElementById("linkNote").textContent.length > 10);
+  await page.waitForFunction(() => /#p=[0-9a-f-]{36}/.test(document.getElementById("linkNote").textContent));
   assert.ok(await page.isVisible("#linkNote"), "link note not visible");
+  const link = await page.$eval("#linkNote .link-out", (e) => e.textContent);
+  // The link reopens it for the owner after the browser copy is gone…
+  await page.evaluate(() => localStorage.removeItem("mwinda.bi.project"));
+  await page.goto(link, { waitUntil: "domcontentloaded" });
+  await page.reload({ waitUntil: "domcontentloaded" });   // hash already gone: a cold load from the server copy
+  await page.goto(link, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("#step-analyze.active", { timeout: 15000 });
+  assert.match(await page.$eval("#idea", (e) => e.value), /restaurants de Kinshasa/, "owner could not reopen the project from its link");
+  // …and opens nothing for another account.
+  const other = await fresh();
+  await other.page.goto(link, { waitUntil: "domcontentloaded" });
+  await other.page.waitForSelector("#startStatus .status.err", { timeout: 15000 });
+  assert.equal(await other.page.$eval("#idea", (e) => e.value), "", "another account saw the project");
+  await other.ctx.close();
   const maxKb = Math.max(...page.posts.map((p) => p.kb));
   assert.ok(maxKb < 40, "request too big: " + maxKb + " KB");
   assert.deepEqual(page.problems, [], page.problems.join(" | "));

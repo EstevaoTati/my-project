@@ -28,7 +28,7 @@
 // - Rate/auth state is per warm instance. Netlify may run several instances,
 //   so these are brakes that make automated abuse slow and noisy, not hard
 //   guarantees. The hard guarantee is the Anthropic monthly spend cap.
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 /** JSON response with no-store and nosniff by default. */
 export const json = (status, body, extra = {}) =>
@@ -216,6 +216,21 @@ export async function readJson(req, maxBytes) {
 }
 
 /** One-line structured audit event. Never include secrets or message content. */
+/**
+ * Keyed pseudonym for logs and lockout keys.
+ *
+ * A plain hash of an IP or an e-mail is not pseudonymous: there are 2^32 IPv4
+ * addresses and lists of real e-mails, so either can be reversed by hashing
+ * candidates. An HMAC under a server-side key cannot be, without the key. The
+ * key is derived from an existing secret so it is stable across instances
+ * (the same attacker gets the same pseudonym everywhere); LOG_PSEUDONYM_KEY
+ * overrides it. With no secret at all it is random per instance.
+ */
+const PSEUDO_KEY = createHmac("sha256",
+  process.env.LOG_PSEUDONYM_KEY || process.env.SUPABASE_SERVICE_KEY || process.env.ANTHROPIC_API_KEY || randomBytes(32))
+  .update("mwinda-log-pseudonym-v1").digest();
+export const pseudonym = (kind, value) => createHmac("sha256", PSEUDO_KEY).update(kind + ":" + String(value)).digest("hex");
+
 export function audit(event, fields = {}) {
   const { ip, ...rest } = fields;
   // Pseudonymous but stable: correlates an attacker's requests across log
@@ -223,6 +238,6 @@ export function audit(event, fields = {}) {
   // unattributable traffic is obvious rather than silently unlabelled.
   const actor = ip === undefined ? undefined
     : ip === "unknown" ? "unknown"
-    : createHash("sha256").update(ip).digest("hex").slice(0, 12);
+    : pseudonym("ip", ip).slice(0, 12);
   console.log(JSON.stringify({ ts: new Date().toISOString(), event, actor, ...rest }));
 }

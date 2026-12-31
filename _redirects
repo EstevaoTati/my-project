@@ -4,6 +4,16 @@
 /os         /os.html         200
 /bi         /bi.html         200
 /business   /bi.html         200
+/account           /account.html   200
+/account/*         /account.html   200
+/login             /account/login  301
+/signup            /account/signup 301
+/register          /account/signup 301
+/services          /#services      301
+/services/:slug    /services/:slug.html 200
+/privacy           /privacy.html   200
+/terms             /terms.html     200
+/security          /security.html  200
 
 # Internal repo files: never serve publicly (briefs go through the
 # key-gated /.netlify/functions/brief endpoint instead). Mirrored in
@@ -19,6 +29,8 @@
 /package-lock.json  /index.html   404!
 /DEPLOY-NETLIFY.md  /index.html   404!
 /mwinda-netlify.zip /index.html   404!
+/.github/*          /index.html   404!
+/.env.example       /index.html   404!
 
 # A missing asset must 404, not fall through to the SPA catch-all below.
 # Without this, a mistyped or not-yet-committed file — assets/mwinda-loop-landscape.mp4,

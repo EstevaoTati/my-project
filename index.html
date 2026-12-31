@@ -1,534 +1,453 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" class="no-js">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="MWINDA DIGITAL — écosystème du digital et de l'innovation technologique : systèmes agentiques IA, automatisation, formations IA et incubation digitale." data-i18n-attr="content" data-i18n="meta.desc" />
-  <title data-i18n="meta.title">MWINDA DIGITAL — Bringing Light to Your Ideas</title>
-
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>MWINDA DIGITAL — Intelligence artificielle, automatisation et sécurité</title>
+  <meta name="description" content="MWINDA DIGITAL conçoit, sécurise et déploie des agents IA, des automatisations, des chatbots et des architectures d'intelligence artificielle. Essayez MWINDA AI Business Intelligence." data-i18n="meta.desc" data-i18n-attr="content" />
+  <meta name="theme-color" content="#FAF9F5" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="MWINDA DIGITAL — Bringing Light to Your Ideas" />
+  <meta property="og:description" content="Agents IA, automatisation, architecture IA, sécurité des applications et de l'IA, chatbots et recherche appliquée." />
+  <meta property="og:image" content="/assets/brand/logo-full.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800;900&family=Exo+2:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/brand/favicon-180.png" />
-  <meta name="theme-color" content="#050507" />
-  <meta property="og:title" content="MWINDA DIGITAL — Bringing Light to Your Ideas" />
-  <meta property="og:image" content="assets/brand/logo-full.jpg" />
-  <meta property="og:type" content="website" />
-
-  <link rel="stylesheet" href="styles.css?v=9" />
-  <link rel="stylesheet" href="tech.css?v=1" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..650&family=JetBrains+Mono:wght@500&family=Source+Serif+4:ital,opsz,wght@0,8..60,300..600;1,8..60,400&display=swap" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/favicon-180.png" />
+  <link rel="stylesheet" href="/site.css?v=3" />
 </head>
 <body>
-
-<div class="site-bg" aria-hidden="true">
-  <!-- The poster below is NOT a fallback of last resort — it is what shows
-       until the video is genuinely playing, and it stays underneath forever.
-       video-bg.js reveals the video on the `playing` event only, so a missing
-       file, a rejected codec or a blocked autoplay all leave this artwork in
-       place rather than a black rectangle. See docs/hero-video.md. -->
-  <!-- The MWINDA brand loop: one master per orientation, so a phone never
-       gets a 16:9 clip cropped to a sliver. A browser that ignores `media`
-       takes the landscape one — the old behaviour, never a broken one.
-       Rendered by scripts/render-brand-loop.py from the brand's own images;
-       the wordmark is the real logo file, so it is exact in every frame. -->
-  <video autoplay muted loop playsinline preload="metadata"
-         poster="assets/mwinda-loop-landscape.jpg">
-    <source src="assets/mwinda-loop-landscape.mp4" type="video/mp4" media="(min-aspect-ratio: 4/5)" />
-    <source src="assets/mwinda-loop-portrait.mp4" type="video/mp4" />
-  </video>
-  <picture>
-    <source srcset="assets/mwinda-loop-portrait.jpg" media="(max-aspect-ratio: 4/5)" />
-    <img class="site-bg-img" src="assets/mwinda-loop-landscape.jpg" alt="" decoding="async" fetchpriority="high" />
-  </picture>
-  <div class="site-bg-ignite"></div>
-  <div class="site-bg-veil"></div>
-</div>
-
-
-  <div class="cursor-dot" id="cursorDot"></div>
-  <div class="cursor-ring" id="cursorRing"></div>
-
-  <div class="loader" id="loader">
-    <div class="loader-inner">
-      <picture class="loader-logo"><source srcset="assets/brand/logo-lockup.webp" type="image/webp" /><img src="assets/brand/logo-lockup.png" alt="MWINDA DIGITAL — Bringing Light to Your Ideas" width="900" height="400" /></picture>
-      <div class="loader-text">SYSTEM · ONLINE</div>
-      <div class="loader-bar"><span></span></div>
+<!-- chrome:header -->
+<a class="skip" href="#main" data-i18n="chrome.skip">Aller au contenu</a>
+<header class="site-header" id="top">
+  <div class="wrap bar">
+    <a class="brand" href="/" aria-label="MWINDA DIGITAL"><img src="/assets/brand/logo-wordmark-light.png" alt="MWINDA DIGITAL" width="540" height="201" /></a>
+    <nav class="nav" aria-label="Navigation principale">
+      <div class="nav-drop">
+        <button type="button" aria-expanded="false" aria-controls="drop-services"><span data-i18n="chrome.services">Services</span><svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+        <div class="drop-panel" id="drop-services">
+          <a href="/services/research"><strong data-i18n="svc.research.title">Centre de recherche Tech</strong><span data-i18n="svc.research.nav">Recherche appliquée en IA et en logiciel</span></a>
+          <a href="/services/automation"><strong data-i18n="svc.automation.title">Automatisation intelligente</strong><span data-i18n="svc.automation.nav">Vos processus exécutés sans erreur</span></a>
+          <a href="/services/ai-architecture"><strong data-i18n="svc.ai-architecture.title">Architecture IA</strong><span data-i18n="svc.ai-architecture.nav">Concevoir des systèmes d'IA fiables</span></a>
+          <a href="/services/app-security"><strong data-i18n="svc.app-security.title">Sécurité des applications</strong><span data-i18n="svc.app-security.nav">Logiciels et audits de sécurité applicative</span></a>
+          <a href="/services/ai-agents"><strong data-i18n="svc.ai-agents.title">Agents IA</strong><span data-i18n="svc.ai-agents.nav">Des agents qui exécutent, sous contrôle</span></a>
+          <a href="/services/ai-security"><strong data-i18n="svc.ai-security.title">Sécurité AI+</strong><span data-i18n="svc.ai-security.nav">Protéger vos systèmes d'IA et vos données</span></a>
+          <a href="/services/chatbots"><strong data-i18n="svc.chatbots.title">Chatbots IA</strong><span data-i18n="svc.chatbots.nav">Assistants conversationnels sur vos canaux</span></a>
+        </div>
+      </div>
+      <a href="/services/research" data-i18n="chrome.research">Recherche</a>
+      <a href="/bi" data-i18n="chrome.bi">AI Business Intelligence</a>
+      <a href="/os" data-i18n="chrome.os">MWINDA OS</a>
+      <a href="/#contact" data-i18n="chrome.contact">Contact</a>
+    </nav>
+    <div class="header-actions">
+      <div class="lang-switch" role="group" aria-label="Langue"><button type="button" data-lang="fr">FR</button><button type="button" data-lang="en">EN</button></div>
+      <a class="btn btn-sm" href="/bi" data-i18n="chrome.try">Essayer AI BI</a>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Menu"><span></span></button>
     </div>
   </div>
-
-  <div class="scroll-progress" id="scrollProgress"></div>
-
-  <!-- NAV -->
-  <nav class="nav" id="nav">
-    <a href="#home" class="nav-logo" data-magnetic>
-      <picture class="brand-logo"><source srcset="assets/brand/logo-wordmark.webp" type="image/webp" /><img src="assets/brand/logo-wordmark.png" alt="MWINDA DIGITAL" width="560" height="215" decoding="async" /></picture>
-    </a>
-    <ul class="nav-links">
-      <li><a href="#home" data-i18n="nav.home">Accueil</a></li>
-      <li><a href="#about" data-i18n="nav.about">À propos</a></li>
-      <li><a href="#divisions" data-i18n="nav.divisions">Pôles</a></li>
-      <li><a href="#ecosystem" data-i18n="nav.ecosystem">Écosystème</a></li>
-      <li><a href="#impact" data-i18n="nav.impact">Impact</a></li>
-      <li><a href="bi.html" data-i18n="nav.bi">AI Business Intelligence</a></li>
-      <li><a href="os.html" data-i18n="nav.os">MWINDA OS</a></li>
-      <li><a href="#contact" data-i18n="nav.contact">Contact</a></li>
-    </ul>
-
-    <div class="lang-switch" role="group" aria-label="Language">
-      <button data-lang="fr" class="active" aria-label="Français">FR</button>
-      <button data-lang="en" aria-label="English">EN</button>
+  <div class="mobile-menu" id="mobile-menu">
+    <div class="group">
+      <p class="group-title" data-i18n="chrome.services">Services</p>
+      <a href="/services/research" data-i18n="svc.research.title">Centre de recherche Tech</a>
+      <a href="/services/automation" data-i18n="svc.automation.title">Automatisation intelligente</a>
+      <a href="/services/ai-architecture" data-i18n="svc.ai-architecture.title">Architecture IA</a>
+      <a href="/services/app-security" data-i18n="svc.app-security.title">Sécurité des applications</a>
+      <a href="/services/ai-agents" data-i18n="svc.ai-agents.title">Agents IA</a>
+      <a href="/services/ai-security" data-i18n="svc.ai-security.title">Sécurité AI+</a>
+      <a href="/services/chatbots" data-i18n="svc.chatbots.title">Chatbots IA</a>
     </div>
-
-    <a href="#contact" class="nav-cta" data-magnetic>
-      <span data-i18n="nav.cta">Démarrer un projet</span>
-      <svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 12h14M13 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    </a>
-    <button class="nav-burger" id="navBurger" aria-label="Menu">
-      <span></span><span></span><span></span>
-    </button>
-  </nav>
-
-  <!-- HERO -->
-  <section class="hero" id="home">
-    <div class="hero-media-scan" aria-hidden="true"></div>
-    <div class="hero-grid"></div>
-    <div class="hero-glow"></div>
-
-    <div class="hero-content">
-      <div class="hero-tag reveal">
-        <span class="dot"></span>
-        <span data-i18n="hero.tag">Écosystème digital &amp; intelligence artificielle</span>
-      </div>
-
-      <h1 class="hero-title">
-        <span class="line"><span class="word" data-i18n="hero.t1">Bringing</span></span>
-        <span class="line"><span class="word gold-text" data-i18n="hero.t2">Light</span></span>
-        <span class="line"><span class="word" data-i18n="hero.t3">to Your</span> <span class="word italic" data-i18n="hero.t4">Ideas</span></span>
-      </h1>
-
-      <p class="hero-sub reveal" data-i18n="hero.sub">
-        MWINDA DIGITAL conçoit des systèmes agentiques, des automatisations et des solutions IA qui transforment les idées en produits digitaux de classe mondiale.
-      </p>
-
-      <div class="hero-actions reveal">
-        <a href="#divisions" class="btn btn-primary" data-magnetic>
-          <span data-i18n="hero.cta1">Découvrir nos pôles</span>
-          <svg viewBox="0 0 24 24" width="18" height="18"><path d="M5 12h14M13 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </a>
-        <a href="bi.html" class="btn btn-bi" data-magnetic>
-          <span class="bi-pulse"></span>
-          <span data-i18n="hero.cta3">Essayer l'AI Business Intelligence</span>
-        </a>
-        <a href="#contact" class="btn btn-ghost" data-magnetic>
-          <span data-i18n="hero.cta2">Nous contacter</span>
-        </a>
-      </div>
-
-      <div class="hero-meta reveal">
-        <div><strong>5</strong><span data-i18n="hero.m1">Pôles d'expertise</span></div>
-        <div><strong>1</strong><span data-i18n="hero.m2">Vision intégrée</span></div>
-        <div><strong>∞</strong><span data-i18n="hero.m3">Possibilités</span></div>
-      </div>
+    <div class="group">
+      <p class="group-title" data-i18n="chrome.products">Produits</p>
+      <a href="/bi" data-i18n="chrome.bi">AI Business Intelligence</a>
+      <a href="/os" data-i18n="chrome.os">MWINDA OS</a>
+      <a href="/#contact" data-i18n="chrome.contact">Contact</a>
     </div>
+    <a class="btn" href="/bi" data-i18n="chrome.try">Essayer AI BI</a>
+  </div>
+</header>
+<!-- /chrome:header -->
 
-    <a href="#about" class="hero-scroll" aria-label="Scroll">
-      <span class="mouse"><span></span></span>
-      <span data-i18n="hero.scroll">Scroll</span>
-    </a>
+<main id="main">
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="wrap">
+      <span class="eyebrow" data-i18n="hero.eyebrow">Bringing Light to Your Ideas</span>
+      <h1 class="display" data-i18n="hero.title">Nous transformons les idées en systèmes d'IA qui travaillent.</h1>
+      <p class="lede" data-i18n="hero.lede">MWINDA DIGITAL conçoit, sécurise et déploie des agents, des automatisations et des produits d'intelligence artificielle pour les entreprises, les entrepreneurs et les institutions, de la recherche à la production.</p>
+      <div class="btn-row">
+        <a class="btn" href="/bi"><span data-i18n="hero.cta1">Essayer AI Business Intelligence</span><span class="arrow" aria-hidden="true">→</span></a>
+        <a class="btn btn-ghost" href="#contact" data-i18n="hero.cta2">Parler à notre équipe</a>
+      </div>
+      <p class="hero-note" data-i18n="hero.note">AI Business Intelligence : compte gratuit, en français et en anglais.</p>
+    </div>
   </section>
 
-  <!-- ABOUT -->
-  <section class="about" id="about">
-    <div class="container">
-      <div class="section-head">
-        <span class="section-eyebrow reveal" data-i18n="about.eyebrow">À propos</span>
-        <h2 class="section-title reveal" data-i18n="about.title" data-i18n-html>Un <em>écosystème</em> intégré, <br/>une <span class="gold-text">vision</span> commune</h2>
+  <!-- Product: AI Business Intelligence -->
+  <section class="section alt" id="bi">
+    <div class="wrap product">
+      <div>
+        <span class="eyebrow" data-i18n="bi.eyebrow">Produit</span>
+        <h2 class="h2" data-i18n="bi.title">MWINDA AI Business Intelligence</h2>
+        <p class="lede mt-24" data-i18n="bi.lede">Décrivez votre idée d'entreprise. En quelques minutes, MWINDA la transforme en dossier structuré, prêt à présenter à un partenaire, une banque ou un investisseur.</p>
+        <dl class="detail-list">
+          <div><dt data-i18n="bi.c1">Analyse de l'idée, du marché et de la concurrence</dt><dd data-i18n="bi.c1d">Ce que MWINDA comprend de votre projet, les hypothèses qu'il remet en question, les questions qu'il vous pose et ce que vous devez vérifier sur le terrain.</dd></div>
+          <div><dt data-i18n="bi.c2">Business Model Canvas et business plan complet</dt><dd data-i18n="bi.c2d">Les neuf blocs du Business Model Canvas, puis un business plan en dix-sept sections, rédigé pour une banque, un investisseur ou un partenaire. Chaque paragraphe reste modifiable.</dd></div>
+          <div><dt data-i18n="bi.c3">Prévisions financières sur trois scénarios, modifiables</dt><dd data-i18n="bi.c3d">MWINDA propose les hypothèses ; votre navigateur fait les calculs. Changez un prix ou un coût et les trois scénarios se recalculent aussitôt.</dd></div>
+          <div><dt data-i18n="bi.c4">Checklist réglementaire adaptée à votre pays</dt><dd data-i18n="bi.c4d">Les obligations à vérifier avant d'opérer, avec un niveau de confiance et le type d'organisme qui peut vous les confirmer. Ce n'est pas un avis juridique.</dd></div>
+          <div><dt data-i18n="bi.c5">Feuille de route et dossier PDF téléchargeable</dt><dd data-i18n="bi.c5d">Quatre phases de tâches concrètes à cocher au fil de l'avancement, puis un dossier complet enregistré directement sur votre appareil.</dd></div>
+        </dl>
+        <div class="btn-row">
+          <a class="btn" href="/account/signup?next=/bi"><span data-i18n="bi.cta">Créer un compte gratuit</span><span class="arrow" aria-hidden="true">→</span></a>
+          <a class="btn btn-ghost" href="/account/login?next=/bi" data-i18n="bi.cta2">J'ai déjà un compte</a>
+        </div>
+        <p class="hero-note" data-i18n="bi.note">Les calculs financiers sont faits dans votre navigateur, à partir d'hypothèses que vous gardez sous contrôle.</p>
       </div>
+      <div class="product-visual reveal" aria-hidden="true">
+        <ol class="steps-list">
+          <li><span data-i18n="bi.s1">Idée et contexte</span><em data-i18n="bi.ready">Prêt</em></li>
+          <li><span data-i18n="bi.s2">Analyse</span><em data-i18n="bi.ready">Prêt</em></li>
+          <li><span data-i18n="bi.s3">Business model</span><em data-i18n="bi.ready">Prêt</em></li>
+          <li><span data-i18n="bi.s4">Business plan</span><em data-i18n="bi.ready">Prêt</em></li>
+          <li><span data-i18n="bi.s5">Prévisions financières</span><em data-i18n="bi.ready">Prêt</em></li>
+          <li><span data-i18n="bi.s6">Conformité</span><em data-i18n="bi.ready">Prêt</em></li>
+          <li><span data-i18n="bi.s7">Feuille de route</span><em data-i18n="bi.ready">Prêt</em></li>
+          <li><span data-i18n="bi.s8">Dossier PDF</span><em data-i18n="bi.ready">Prêt</em></li>
+        </ol>
+      </div>
+    </div>
+  </section>
 
-      <div class="about-grid">
-        <div class="about-text reveal">
-          <p class="lead" data-i18n="about.lead" data-i18n-html>
-            MWINDA DIGITAL est un <strong>écosystème du monde digital et de l'innovation technologique</strong> — dédié à la promotion des NTIC, à l'intelligence artificielle et au déploiement de systèmes agentiques qui travaillent pour vous.
-          </p>
-          <p data-i18n="about.p2" data-i18n-html>
-            Notre conviction est simple : <em>l'IA n'est plus un outil, c'est une force de travail</em>. Nous concevons, formons et déployons des intelligences qui exécutent, automatisent et font croître votre organisation — de l'idée à la production.
-          </p>
-
-          <ul class="about-pillars">
-            <li><span>01</span><div><h4 data-i18n="about.p1.t">Innovation</h4><p data-i18n="about.p1.d">Technologies émergentes et IA au service de l'humain.</p></div></li>
-            <li><span>02</span><div><h4 data-i18n="about.p2.t">Intelligence</h4><p data-i18n="about.p2.d">L'IA agentique au cœur de chaque produit, de la stratégie à l'exécution.</p></div></li>
-            <li><span>03</span><div><h4 data-i18n="about.p3.t">Excellence</h4><p data-i18n="about.p3.d">Exigence d'exécution sur chacune de nos verticales.</p></div></li>
+  <!-- Services -->
+  <section class="section" id="services">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow" data-i18n="svcs.eyebrow">Services</span>
+          <h2 class="h2" data-i18n="svcs.title">Ce que nous faisons, en détail.</h2>
+        </div>
+        <p class="lede" data-i18n="svcs.lede">Sept expertises et un programme de formation, de la recherche appliquée à la mise en production, avec la sécurité intégrée à chaque étape. Chaque expertise a sa page complète : méthode, livrables, cas d'usage et questions fréquentes.</p>
+      </div>
+<!-- chrome:services -->
+      <div class="svc-list">
+      <article class="svc-row reveal" id="svc-research">
+        <div class="svc-head">
+          <span class="num">01</span>
+          <h3 class="h3"><a href="/services/research" data-i18n="svc.research.title">Centre de recherche Tech</a></h3>
+        </div>
+        <div class="svc-body">
+          <p data-i18n="svc.research.lede">Le Centre de recherche Tech de MWINDA DIGITAL teste les modèles d'IA, les architectures et les outils avant qu'ils n'arrivent chez nos clients. Nous travaillons sur des contraintes réelles : connectivité limitée, multilinguisme, coûts maîtrisés et cadres réglementaires africains.</p>
+          <ul class="svc-caps">
+            <li data-i18n="svc.research.cap0">Évaluation de modèles</li>
+            <li data-i18n="svc.research.cap1">Langues africaines</li>
+            <li data-i18n="svc.research.cap2">Prototypage rapide</li>
+            <li data-i18n="svc.research.cap3">Contextes à faible connectivité</li>
+            <li data-i18n="svc.research.cap4">Veille technologique</li>
+            <li data-i18n="svc.research.cap5">Publications et notes</li>
           </ul>
+          <a class="text-link" href="/services/research" data-i18n="svc.detail">Voir le service en détail</a>
         </div>
-
-        <figure class="about-visual brand-visual hud reveal">
-          <picture>
-            <source srcset="assets/brand/scene-office.webp" type="image/webp" />
-            <img src="assets/brand/scene-office.jpg" width="960" height="1200" loading="lazy" decoding="async"
-                 alt="Le siège MWINDA DIGITAL : logo or sur mur noir, accueil en marbre" data-i18n-attr="alt" data-i18n="img.office" />
-          </picture>
-          <figcaption class="hud-tag"><span class="hud-dot"></span>MWINDA · HQ</figcaption>
-        </figure>
-      </div>
-    </div>
-  </section>
-
-  <!-- DIVISIONS -->
-  <section class="divisions" id="divisions">
-    <div class="container">
-      <div class="section-head">
-        <span class="section-eyebrow reveal" data-i18n="div.eyebrow">Nos pôles</span>
-        <h2 class="section-title reveal" data-i18n="div.title" data-i18n-html>Cinq expertises, <span class="gold-text">une seule</span> lumière</h2>
-        <p class="section-sub reveal" data-i18n="div.sub">Cinq pôles 100% digital et IA, connectés par une même exigence et une même mission : transformer vos idées en systèmes qui travaillent.</p>
-      </div>
-
-      <div class="div-grid">
-        <article class="div-card tilt">
-          <div class="div-card-inner">
-            <div class="div-icon">
-              <svg viewBox="0 0 64 64"><circle cx="20" cy="20" r="6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="44" cy="20" r="6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="32" cy="44" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 26v6h24v-6M32 32v6" stroke="currentColor" stroke-width="2" fill="none"/><path d="M14 14l-3-3M50 14l3-3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            </div>
-            <h3 data-i18n="d1.name" data-i18n-html>Systèmes <span>Agentiques IA</span></h3>
-            <p class="div-tag" data-i18n="d1.tag">Entreprise · B2C</p>
-            <p class="div-desc" data-i18n="d1.desc">Des agents IA autonomes qui travaillent pour votre entreprise et vos clients : opérateurs, assistants et copilotes déployés en production, disponibles 24/7.</p>
-            <ul class="div-list">
-              <li data-i18n="d1.l1">Agents d'entreprise</li>
-              <li data-i18n="d1.l2">Assistants B2C</li>
-              <li data-i18n="d1.l3">Orchestration multi-agents</li>
-            </ul>
-            <span class="div-num">01</span>
-          </div>
-        </article>
-
-        <article class="div-card tilt">
-          <div class="div-card-inner">
-            <div class="div-icon">
-              <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M32 6v10M32 48v10M6 32h10M48 32h10M14 14l7 7M43 43l7 7M50 14l-7 7M21 43l-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="32" cy="32" r="14" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/></svg>
-            </div>
-            <h3 data-i18n="d2.name" data-i18n-html>L'<span>Automatisation</span></h3>
-            <p class="div-tag" data-i18n="d2.tag">Workflows · Intégrations</p>
-            <p class="div-desc" data-i18n="d2.desc">Vos processus répétitifs, exécutés par des machines : workflows intelligents, intégrations et opérations qui tournent sans erreur pendant que vous créez de la valeur.</p>
-            <ul class="div-list">
-              <li data-i18n="d2.l1">Automatisation de processus</li>
-              <li data-i18n="d2.l2">Intégrations API &amp; SaaS</li>
-              <li data-i18n="d2.l3">Workflows pilotés par l'IA</li>
-            </ul>
-            <span class="div-num">02</span>
-          </div>
-        </article>
-
-        <article class="div-card tilt">
-          <div class="div-card-inner">
-            <div class="div-icon">
-              <svg viewBox="0 0 64 64"><path d="M10 18c8-4 16-4 22 0v32c-6-4-14-4-22 0V18z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M54 18c-8-4-16-4-22 0v32c6-4 14-4 22 0V18z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M44 8l4 14-6-3-3 6-2-12" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-            </div>
-            <h3 data-i18n="d3.name" data-i18n-html>Formations <span>IA</span></h3>
-            <p class="div-tag" data-i18n="d3.tag">Talents · Upskilling</p>
-            <p class="div-desc" data-i18n="d3.desc">Nous transformons vos équipes en praticiens de l'IA : ateliers pratiques, programmes sur mesure et accompagnement des dirigeants vers les compétences de demain.</p>
-            <ul class="div-list">
-              <li data-i18n="d3.l1">Ateliers pratiques</li>
-              <li data-i18n="d3.l2">Programmes entreprise</li>
-              <li data-i18n="d3.l3">Coaching dirigeants</li>
-            </ul>
-            <span class="div-num">03</span>
-          </div>
-        </article>
-
-        <article class="div-card tilt">
-          <div class="div-card-inner">
-            <div class="div-icon">
-              <svg viewBox="0 0 64 64"><path d="M32 8 C21 8 14 17 14 26 C14 33 19 37 21 42 L21 47 L43 47 L43 42 C45 37 50 33 50 26 C50 17 43 8 32 8 Z" fill="none" stroke="currentColor" stroke-width="2"/><rect x="25" y="50" width="14" height="3" rx="1.5" fill="currentColor"/><rect x="27" y="55" width="10" height="3" rx="1.5" fill="currentColor" opacity=".7"/><path d="M32 20v10M27 25h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            </div>
-            <h3 data-i18n="d4.name" data-i18n-html>Incubation <span>Digitale</span></h3>
-            <p class="div-tag" data-i18n="d4.tag">Startups · Produits</p>
-            <p class="div-desc" data-i18n="d4.desc">De l'idée au lancement : nous incubons des produits digitaux avec architecture, design et go-to-market — l'IA comme accélérateur à chaque étape.</p>
-            <ul class="div-list">
-              <li data-i18n="d4.l1">MVP &amp; prototypage</li>
-              <li data-i18n="d4.l2">Architecture produit</li>
-              <li data-i18n="d4.l3">Go-to-market</li>
-            </ul>
-            <span class="div-num">04</span>
-          </div>
-        </article>
-
-        <article class="div-card tilt">
-          <div class="div-card-inner">
-            <div class="div-icon">
-              <svg viewBox="0 0 64 64"><rect x="18" y="18" width="28" height="28" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M26 18V8M38 18V8M26 56V46M38 56V46M18 26H8M18 38H8M56 26H46M56 38H46" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="32" cy="32" r="5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-            </div>
-            <h3 data-i18n="d5.name" data-i18n-html>Intelligence <span>Artificielle</span></h3>
-            <p class="div-tag" data-i18n="d5.tag">Conseil · R&amp;D · Déploiement</p>
-            <p class="div-desc" data-i18n="d5.desc">Stratégie IA de bout en bout : choix des modèles, RAG et données, évaluation, gouvernance et mise en production à coût maîtrisé.</p>
-            <ul class="div-list">
-              <li data-i18n="d5.l1">Stratégie &amp; audit IA</li>
-              <li data-i18n="d5.l2">RAG &amp; données</li>
-              <li data-i18n="d5.l3">Déploiement &amp; MLOps</li>
-            </ul>
-            <span class="div-num">05</span>
-          </div>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- AI BUSINESS INTELLIGENCE -->
-  <section class="bi-promo" id="bi">
-    <div class="container">
-      <div class="bi-card reveal">
-        <div class="bi-card-text">
-          <span class="section-eyebrow" data-i18n="bi.eyebrow">Produit · En ligne</span>
-          <h2 class="section-title" data-i18n="bi.title" data-i18n-html>MWINDA <span class="gold-text">AI Business Intelligence</span></h2>
-          <p data-i18n="bi.lead">Présentez votre idée à MWINDA. En quelques minutes, elle devient un projet d'entreprise structuré : analyse, business model, business plan, prévisions financières, checklist réglementaire adaptée à votre pays, feuille de route — et un dossier professionnel à télécharger en PDF.</p>
-          <ul class="bi-list">
-            <li data-i18n="bi.l1">Analyse de l'idée et du marché</li>
-            <li data-i18n="bi.l2">Business Model Canvas &amp; business plan complet</li>
-            <li data-i18n="bi.l3">Prévisions financières sur 3 scénarios</li>
-            <li data-i18n="bi.l4">Checklist réglementaire par juridiction</li>
-            <li data-i18n="bi.l5">Dossier professionnel en PDF</li>
+      </article>
+      <article class="svc-row reveal" id="svc-automation">
+        <div class="svc-head">
+          <span class="num">02</span>
+          <h3 class="h3"><a href="/services/automation" data-i18n="svc.automation.title">Automatisation intelligente</a></h3>
+        </div>
+        <div class="svc-body">
+          <p data-i18n="svc.automation.lede">Nous automatisons les processus qui consomment le temps de vos équipes : saisie, rapprochements, relances, rapports, traitement de documents. Chaque automatisation est mesurée avant et après, et reste sous votre contrôle.</p>
+          <ul class="svc-caps">
+            <li data-i18n="svc.automation.cap0">Cartographie des processus</li>
+            <li data-i18n="svc.automation.cap1">Workflows automatisés</li>
+            <li data-i18n="svc.automation.cap2">Intégrations API et SaaS</li>
+            <li data-i18n="svc.automation.cap3">Traitement de documents</li>
+            <li data-i18n="svc.automation.cap4">Rapports automatiques</li>
+            <li data-i18n="svc.automation.cap5">Supervision</li>
           </ul>
-          <a href="bi.html" class="btn btn-primary" data-magnetic>
-            <span data-i18n="bi.cta">Transformer mon idée maintenant</span>
-            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M5 12h14M13 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </a>
-          <p class="bi-note" data-i18n="bi.note">Gratuit pour tester · Français et anglais · Aucune inscription</p>
+          <a class="text-link" href="/services/automation" data-i18n="svc.detail">Voir le service en détail</a>
         </div>
-        <div class="bi-card-visual" aria-hidden="true">
-          <picture class="bi-card-img"><source srcset="assets/brand/scene-ai-desk.webp" type="image/webp" /><img src="assets/brand/scene-ai-desk.jpg" width="960" height="1440" loading="lazy" decoding="async" alt="" /></picture>
-          <div class="bi-flow">
-            <span data-i18n="bi.f1">Idée</span><i></i><span data-i18n="bi.f2">Business Model</span><i></i><span data-i18n="bi.f3">Business Plan</span>
-            <i></i><span data-i18n="bi.f4">Finances</span><i></i><span data-i18n="bi.f5">Conformité</span><i></i><span class="last" data-i18n="bi.f6">PDF</span>
-          </div>
+      </article>
+      <article class="svc-row reveal" id="svc-ai-architecture">
+        <div class="svc-head">
+          <span class="num">03</span>
+          <h3 class="h3"><a href="/services/ai-architecture" data-i18n="svc.ai-architecture.title">Architecture IA</a></h3>
         </div>
+        <div class="svc-body">
+          <p data-i18n="svc.ai-architecture.lede">Un prototype d'IA se construit en un week-end ; un système fiable demande une architecture. Nous concevons la façon dont vos modèles, vos données et vos applications travaillent ensemble : précision mesurée, coûts prévisibles, sécurité dès la conception.</p>
+          <ul class="svc-caps">
+            <li data-i18n="svc.ai-architecture.cap0">Choix et routage des modèles</li>
+            <li data-i18n="svc.ai-architecture.cap1">RAG et bases de connaissances</li>
+            <li data-i18n="svc.ai-architecture.cap2">Données et embeddings</li>
+            <li data-i18n="svc.ai-architecture.cap3">Évaluation continue</li>
+            <li data-i18n="svc.ai-architecture.cap4">Coûts et latence</li>
+            <li data-i18n="svc.ai-architecture.cap5">LLMOps</li>
+          </ul>
+          <a class="text-link" href="/services/ai-architecture" data-i18n="svc.detail">Voir le service en détail</a>
+        </div>
+      </article>
+      <article class="svc-row reveal" id="svc-app-security">
+        <div class="svc-head">
+          <span class="num">04</span>
+          <h3 class="h3"><a href="/services/app-security" data-i18n="svc.app-security.title">Sécurité des applications</a></h3>
+        </div>
+        <div class="svc-body">
+          <p data-i18n="svc.app-security.lede">Nous développons des logiciels de sécurité applicative et nous durcissons les vôtres : authentification, contrôle d'accès, protection des données, en-têtes, dépendances, chaîne de déploiement. Notre référence est l'OWASP ASVS, appliqué exigence par exigence et vérifié par des tests automatisés.</p>
+          <ul class="svc-caps">
+            <li data-i18n="svc.app-security.cap0">Revue de sécurité du code</li>
+            <li data-i18n="svc.app-security.cap1">Modélisation des menaces</li>
+            <li data-i18n="svc.app-security.cap2">Durcissement</li>
+            <li data-i18n="svc.app-security.cap3">DevSecOps</li>
+            <li data-i18n="svc.app-security.cap4">Logiciels de sécurité sur mesure</li>
+            <li data-i18n="svc.app-security.cap5">Préparation aux audits</li>
+          </ul>
+          <a class="text-link" href="/services/app-security" data-i18n="svc.detail">Voir le service en détail</a>
+        </div>
+      </article>
+      <article class="svc-row reveal" id="svc-ai-agents">
+        <div class="svc-head">
+          <span class="num">05</span>
+          <h3 class="h3"><a href="/services/ai-agents" data-i18n="svc.ai-agents.title">Agents IA</a></h3>
+        </div>
+        <div class="svc-body">
+          <p data-i18n="svc.ai-agents.lede">Un agent IA ne se contente pas de répondre : il consulte vos systèmes, prépare un dossier, relance un client, met à jour un tableau. Nous concevons des agents utiles et gouvernables : chaque outil est autorisé explicitement, chaque action est journalisée, et les décisions sensibles restent humaines.</p>
+          <ul class="svc-caps">
+            <li data-i18n="svc.ai-agents.cap0">Conception d'agents</li>
+            <li data-i18n="svc.ai-agents.cap1">Appel d'outils</li>
+            <li data-i18n="svc.ai-agents.cap2">Orchestration multi-agents</li>
+            <li data-i18n="svc.ai-agents.cap3">Validation humaine</li>
+            <li data-i18n="svc.ai-agents.cap4">Mémoire maîtrisée</li>
+            <li data-i18n="svc.ai-agents.cap5">Évaluation et supervision</li>
+          </ul>
+          <a class="text-link" href="/services/ai-agents" data-i18n="svc.detail">Voir le service en détail</a>
+        </div>
+      </article>
+      <article class="svc-row reveal" id="svc-ai-security">
+        <div class="svc-head">
+          <span class="num">06</span>
+          <h3 class="h3"><a href="/services/ai-security" data-i18n="svc.ai-security.title">Sécurité AI+</a></h3>
+        </div>
+        <div class="svc-body">
+          <p data-i18n="svc.ai-security.lede">Un modèle de langage obéit au texte qu'il lit, y compris à celui d'un attaquant caché dans un document ou une page web. Sécurité AI+ protège vos assistants, vos agents et vos données contre les risques propres à l'IA, en complément de la sécurité applicative classique.</p>
+          <ul class="svc-caps">
+            <li data-i18n="svc.ai-security.cap0">Évaluation des risques IA</li>
+            <li data-i18n="svc.ai-security.cap1">Défense contre l'injection</li>
+            <li data-i18n="svc.ai-security.cap2">Prévention des fuites</li>
+            <li data-i18n="svc.ai-security.cap3">Red teaming autorisé</li>
+            <li data-i18n="svc.ai-security.cap4">Gouvernance de l'IA</li>
+            <li data-i18n="svc.ai-security.cap5">Surveillance en exploitation</li>
+          </ul>
+          <a class="text-link" href="/services/ai-security" data-i18n="svc.detail">Voir le service en détail</a>
+        </div>
+      </article>
+      <article class="svc-row reveal" id="svc-chatbots">
+        <div class="svc-head">
+          <span class="num">07</span>
+          <h3 class="h3"><a href="/services/chatbots" data-i18n="svc.chatbots.title">Chatbots IA</a></h3>
+        </div>
+        <div class="svc-body">
+          <p data-i18n="svc.chatbots.lede">Nous déployons des chatbots IA qui répondent à vos clients à partir de vos propres informations : catalogue, tarifs, procédures, horaires. Ils parlent la langue de vos clients, savent dire « je ne sais pas » et transfèrent la conversation à vos équipes quand il le faut.</p>
+          <ul class="svc-caps">
+            <li data-i18n="svc.chatbots.cap0">Site web et WhatsApp</li>
+            <li data-i18n="svc.chatbots.cap1">Réponses fondées sur vos sources</li>
+            <li data-i18n="svc.chatbots.cap2">Multilingue</li>
+            <li data-i18n="svc.chatbots.cap3">Transfert vers un humain</li>
+            <li data-i18n="svc.chatbots.cap4">Actions utiles</li>
+            <li data-i18n="svc.chatbots.cap5">Analyse des conversations</li>
+          </ul>
+          <a class="text-link" href="/services/chatbots" data-i18n="svc.detail">Voir le service en détail</a>
+        </div>
+      </article>
+      <article class="svc-row reveal" id="svc-training">
+        <div class="svc-head">
+          <span class="num">08</span>
+          <h3 class="h3"><a href="/?topic=training#contact" data-i18n="svc.training.title">Formation et incubation</a></h3>
+        </div>
+        <div class="svc-body">
+          <p data-i18n="svc.training.lede">Nous formons vos équipes et vos dirigeants à utiliser l'IA de façon productive et sûre, et nous accompagnons les porteurs de projets digitaux de l'idée au lancement : cadrage, produit minimum, premiers utilisateurs. Chaque programme part de vos cas réels, pas d'exemples génériques.</p>
+          <ul class="svc-caps">
+            <li data-i18n="svc.training.cap0">Ateliers IA pour dirigeants : décider où l'IA crée de la valeur</li>
+            <li data-i18n="svc.training.cap1">Formation pratique des équipes aux assistants et aux agents</li>
+            <li data-i18n="svc.training.cap2">Bonnes pratiques de sécurité et de confidentialité des données</li>
+            <li data-i18n="svc.training.cap3">Incubation : cadrage, business model et produit minimum</li>
+            <li data-i18n="svc.training.cap4">Accompagnement au lancement et aux premiers utilisateurs</li>
+            <li data-i18n="svc.training.cap5">Programmes en français et en anglais, sur site ou à distance</li>
+          </ul>
+          <a class="text-link" href="/?topic=training#contact" data-i18n="svcs.extra.more">Nous contacter</a>
+        </div>
+      </article>
       </div>
+<!-- /chrome:services -->
     </div>
   </section>
 
-  <!-- ECOSYSTEM -->
-  <section class="ecosystem" id="ecosystem">
-    <div class="container">
+  <!-- Method -->
+  <section class="section">
+    <div class="wrap">
       <div class="section-head">
-        <span class="section-eyebrow reveal" data-i18n="eco.eyebrow">L'écosystème</span>
-        <h2 class="section-title reveal" data-i18n="eco.title" data-i18n-html>Tout est <span class="gold-text">connecté</span>.</h2>
-        <p class="section-sub reveal" data-i18n="eco.sub">Cinq pôles, une orchestration. Survolez le centre pour voir comment l'intelligence circule dans l'écosystème.</p>
-      </div>
-
-      <div class="eco-stage" id="ecoStage">
-        <picture class="eco-globe" aria-hidden="true"><source srcset="assets/brand/scene-globe.webp" type="image/webp" /><img src="assets/brand/scene-globe.jpg" width="960" height="1440" loading="lazy" decoding="async" alt="" /></picture>
-        <svg class="eco-svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid meet">
-          <defs>
-            <linearGradient id="lineGrad" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stop-color="#D4AF37" stop-opacity="0"/>
-              <stop offset="50%" stop-color="#FFD700" stop-opacity="1"/>
-              <stop offset="100%" stop-color="#D4AF37" stop-opacity="0"/>
-            </linearGradient>
-          </defs>
-          <line class="eco-line" x1="400" y1="300" x2="160" y2="140" stroke="url(#lineGrad)" stroke-width="1.5"/>
-          <line class="eco-line" x1="400" y1="300" x2="640" y2="140" stroke="url(#lineGrad)" stroke-width="1.5"/>
-          <line class="eco-line" x1="400" y1="300" x2="120" y2="300" stroke="url(#lineGrad)" stroke-width="1.5"/>
-          <line class="eco-line" x1="400" y1="300" x2="680" y2="300" stroke="url(#lineGrad)" stroke-width="1.5"/>
-          <line class="eco-line" x1="400" y1="300" x2="240" y2="470" stroke="url(#lineGrad)" stroke-width="1.5"/>
-          <line class="eco-line" x1="400" y1="300" x2="560" y2="470" stroke="url(#lineGrad)" stroke-width="1.5"/>
-        </svg>
-
-        <div class="eco-center">
-          <div class="eco-center-inner">
-            <picture><source srcset="assets/brand/logo-wordmark.webp" type="image/webp" /><img src="assets/brand/logo-wordmark.png" alt="MWINDA DIGITAL" width="560" height="215" loading="lazy" decoding="async" /></picture>
-          </div>
-          <div class="eco-pulse"></div>
-          <div class="eco-pulse" style="animation-delay:1s"></div>
+        <div>
+          <span class="eyebrow" data-i18n="how.eyebrow">Méthode</span>
+          <h2 class="h2" data-i18n="how.title">Une méthode simple, appliquée à chaque projet.</h2>
         </div>
-
-        <div class="eco-node n1" style="--x:160px; --y:140px;"><span>Agentic AI</span></div>
-        <div class="eco-node n2" style="--x:640px; --y:140px;"><span>Automation</span></div>
-        <div class="eco-node n3" style="--x:120px; --y:300px;"><span>AI Training</span></div>
-        <div class="eco-node n4" style="--x:680px; --y:300px;"><span>Incubation</span></div>
-        <div class="eco-node n5" style="--x:240px; --y:470px;"><span>AI Consulting</span></div>
+      </div>
+      <div class="process">
+        <div class="reveal"><span class="n">01</span><h3 class="h3" data-i18n="how.1.t">Comprendre</h3><p data-i18n="how.1.d">Vos objectifs, vos données, vos contraintes et ce que l'IA peut réellement améliorer.</p><p class="muted" data-i18n="how.1.x">Entretiens avec les personnes qui font le travail, lecture de vos processus et de vos données, et une première estimation honnête : ce qui vaut la peine d'être automatisé, et ce qui ne le vaut pas.</p></div>
+        <div class="reveal"><span class="n">02</span><h3 class="h3" data-i18n="how.2.t">Concevoir</h3><p data-i18n="how.2.d">Une architecture argumentée, avec ses coûts, ses risques et ses indicateurs de réussite.</p><p class="muted" data-i18n="how.2.x">Vous recevez un document de conception lisible : options comparées, coût de fonctionnement mensuel estimé, risques de sécurité identifiés et critères qui diront si le projet a réussi.</p></div>
+        <div class="reveal"><span class="n">03</span><h3 class="h3" data-i18n="how.3.t">Construire et sécuriser</h3><p data-i18n="how.3.d">Des livraisons courtes, testées sur vos cas réels, avec la sécurité intégrée au code.</p><p class="muted" data-i18n="how.3.x">Des versions utilisables toutes les une à deux semaines, des tests automatisés sur vos scénarios réels, des contrôles de sécurité à chaque modification et une démonstration à chaque étape.</p></div>
+        <div class="reveal"><span class="n">04</span><h3 class="h3" data-i18n="how.4.t">Exploiter et améliorer</h3><p data-i18n="how.4.d">Supervision, mesure des résultats et transfert de compétences à vos équipes.</p><p class="muted" data-i18n="how.4.x">Tableaux de suivi des coûts et de la qualité, procédures d'incident, documentation et formation de vos équipes pour qu'elles maîtrisent le système sans dépendre de nous.</p></div>
       </div>
     </div>
   </section>
 
-  <!-- IMPACT -->
-  <section class="impact" id="impact">
-    <div class="container">
+  <!-- Principles -->
+  <section class="section alt">
+    <div class="wrap">
       <div class="section-head">
-        <span class="section-eyebrow reveal" data-i18n="impact.eyebrow">Impact</span>
-        <h2 class="section-title reveal" data-i18n="impact.title" data-i18n-html>Notre <span class="gold-text">empreinte</span> en chiffres</h2>
-      </div>
-
-      <div class="stats">
-        <div class="stat reveal">
-          <div class="stat-num" data-count="5">0</div>
-          <div class="stat-lbl" data-i18n="impact.s1">Pôles d'expertise</div>
-        </div>
-        <div class="stat reveal">
-          <div class="stat-num" data-count="120">0</div>
-          <div class="stat-lbl" data-i18n="impact.s2">Projets accompagnés</div>
-        </div>
-        <div class="stat reveal">
-          <div class="stat-num" data-count="30" data-suffix="+">0</div>
-          <div class="stat-lbl" data-i18n="impact.s3">Agents &amp; automatisations déployés</div>
-        </div>
-        <div class="stat reveal">
-          <div class="stat-num" data-count="10000" data-suffix="+">0</div>
-          <div class="stat-lbl" data-i18n="impact.s4">Heures de travail automatisées</div>
+        <div>
+          <span class="eyebrow" data-i18n="why.eyebrow">Principes</span>
+          <h2 class="h2" data-i18n="why.title">Ce qui guide notre travail.</h2>
         </div>
       </div>
-
-      <div class="vision">
-      <div class="quote reveal">
-        <svg viewBox="0 0 24 24" width="40" height="40" class="quote-mark"><path d="M9 7H5a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h2v2a4 4 0 0 1-4 4M21 7h-4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h2v2a4 4 0 0 1-4 4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <span data-i18n="impact.quote">Notre vision : un écosystème où l'intelligence artificielle éclaire chaque idée — et où chaque idée devient un système qui travaille.</span>
-        <span class="quote-author" data-i18n="impact.author">— MWINDA DIGITAL</span>
-      </div>
-      <figure class="brand-visual hud reveal">
-        <picture>
-          <source srcset="assets/brand/scene-devices.webp" type="image/webp" />
-          <img src="assets/brand/scene-devices.jpg" width="960" height="1200" loading="lazy" decoding="async"
-               alt="L'identité MWINDA DIGITAL déclinée sur ordinateur, tablette, téléphone et papeterie" data-i18n-attr="alt" data-i18n="img.devices" />
-        </picture>
-        <figcaption class="hud-tag"><span class="hud-dot"></span>DESIGN · BUILD · AUTOMATE · SCALE</figcaption>
-      </figure>
+      <div class="principles">
+        <div class="reveal"><h3 class="h3" data-i18n="why.1.t">Utile avant d'être impressionnant</h3><p data-i18n="why.1.d">Nous jugeons un système au temps gagné, aux erreurs évitées et aux revenus créés, pas à la démonstration.</p></div>
+        <div class="reveal"><h3 class="h3" data-i18n="why.2.t">Sécurisé dès la conception</h3><p data-i18n="why.2.d">Nos développements s'appuient sur les référentiels OWASP (ASVS, Top 10, Top 10 LLM) et le NIST SSDF, vérifiés par des tests automatisés.</p></div>
+        <div class="reveal"><h3 class="h3" data-i18n="why.3.t">Pensé pour le terrain</h3><p data-i18n="why.3.d">Connectivité variable, multilinguisme, budgets serrés, règles locales : nos architectures partent de ces réalités.</p></div>
+        <div class="reveal"><h3 class="h3" data-i18n="why.4.t">Honnête sur les limites</h3><p data-i18n="why.4.d">Nous disons ce qu'un modèle ne sait pas faire, ce qu'un chiffre ne prouve pas et quand l'IA n'est pas la bonne réponse. Aucune statistique sans source.</p></div>
+        <div class="reveal"><h3 class="h3" data-i18n="why.5.t">Vos données restent les vôtres</h3><p data-i18n="why.5.d">Collecte minimale, accès limité au strict nécessaire, suppression à la fin de la mission. Vos données ne servent jamais à entraîner un modèle sans votre accord écrit.</p></div>
+        <div class="reveal"><h3 class="h3" data-i18n="why.6.t">Autonomie de vos équipes</h3><p data-i18n="why.6.d">Code documenté, procédures écrites et formation : un système que vos équipes comprennent, exploitent et font évoluer elles-mêmes.</p></div>
       </div>
     </div>
   </section>
 
-  <!-- CONTACT -->
-  <section class="contact" id="contact">
-    <div class="container contact-grid">
-      <div class="contact-info reveal">
-        <span class="section-eyebrow" data-i18n="contact.eyebrow">Contact</span>
-        <h2 class="section-title" data-i18n="contact.title" data-i18n-html>Donnons <span class="gold-text">vie</span> <br/>à votre prochaine idée.</h2>
-        <p data-i18n="contact.desc">Que vous soyez une organisation, un entrepreneur ou une institution, nos équipes sont prêtes à concevoir avec vous une solution sur mesure.</p>
+  <!-- About -->
+  <section class="section" id="about">
+    <div class="wrap split">
+      <div>
+        <span class="eyebrow" data-i18n="about.eyebrow">À propos</span>
+        <h2 class="h2" data-i18n="about.title">MWINDA DIGITAL, en quelques mots.</h2>
+      </div>
+      <div class="prose">
+        <p class="lede" data-i18n="about.p1">« Mwinda » signifie « lumière » en lingala. MWINDA DIGITAL est une entreprise d'intelligence artificielle et de logiciel qui aide les organisations à passer de l'idée au système qui fonctionne.</p>
+        <p data-i18n="about.p2">Nous travaillons avec des entreprises, des entrepreneurs et des institutions en Afrique et au-delà. Notre point de départ est la réalité de nos clients : des équipes qui travaillent en plusieurs langues, des connexions qui ne sont pas toujours fiables, des budgets qui doivent rapporter, et des règles qui changent d'un pays à l'autre.</p>
+        <p data-i18n="about.p3">Notre travail couvre tout le cycle d'un projet d'IA : la recherche appliquée pour choisir la bonne approche, l'architecture, la construction des agents, des automatisations et des chatbots, puis la sécurité de l'ensemble. Nous développons aussi nos propres produits, comme MWINDA AI Business Intelligence et MWINDA OS.</p>
+        <p data-i18n="about.p4">Notre règle : livrer des systèmes utiles, sûrs et compréhensibles, que vos équipes peuvent maîtriser elles-mêmes.</p>
+      </div>
+    </div>
+  </section>
 
-        <ul class="contact-list">
-          <li>
-            <span class="ico"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 6h16v12H4zM4 6l8 7 8-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span>
-            <div><strong data-i18n="contact.email">Email</strong><a href="mailto:estevaomacumba@gmail.com">estevaomacumba@gmail.com</a></div>
-          </li>
-          <li>
-            <span class="ico"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M22 16.92V21a1 1 0 0 1-1.1 1A19 19 0 0 1 2 4.1 1 1 0 0 1 3 3h4.09a1 1 0 0 1 1 .75l1 4a1 1 0 0 1-.29 1L7 10.5a16 16 0 0 0 6.5 6.5l1.75-1.8a1 1 0 0 1 1-.29l4 1a1 1 0 0 1 .75 1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span>
-            <div><strong data-i18n="contact.phone">Téléphone</strong><a href="tel:+17065725957">+1 (706) 572-5957</a></div>
-          </li>
-          <li>
-            <span class="ico"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="10" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>
-            <div><strong data-i18n="contact.hq">Siège</strong><span data-i18n="contact.hqv">MWINDA DIGITAL — USA</span></div>
-          </li>
+  <!-- MWINDA OS -->
+  <section class="section band">
+    <div class="wrap band-grid">
+      <div>
+        <span class="eyebrow" data-i18n="os.eyebrow">MWINDA OS</span>
+        <h2 class="h2" data-i18n="os.title">Notre système d'exploitation interne, piloté par l'IA.</h2>
+        <p class="lede mt-24" data-i18n="os.lede">MWINDA OS orchestre nos agents, nos routines et notre mémoire de travail. Son assistant public répond à vos questions sur MWINDA DIGITAL.</p>
+        <p class="mt-24" data-i18n="os.p2">C'est l'outil avec lequel nous pilotons notre propre entreprise : des agents spécialisés préparent les analyses, des routines produisent chaque semaine un point sur les priorités, et chaque décision importante est consignée. Nous l'utilisons avant de proposer la même approche à nos clients.</p>
+        <p class="mt-24" data-i18n="os.p3">La page MWINDA OS présente le système et vous permet de discuter avec son assistant public. Les conversations ne sont pas enregistrées ; la partie interne reste privée.</p>
+        <div class="btn-row mt-40">
+          <a class="btn btn-light" href="/os"><span data-i18n="os.cta">Découvrir MWINDA OS</span><span class="arrow" aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <picture class="band-img">
+        <source srcset="/assets/brand/scene-ai-desk.webp" type="image/webp" />
+        <img src="/assets/brand/scene-ai-desk.jpg" alt="Poste de travail MWINDA DIGITAL avec tableaux de bord d'intelligence artificielle" data-i18n="os.img" data-i18n-attr="alt" width="960" height="1440" loading="lazy" />
+      </picture>
+    </div>
+  </section>
+
+  <!-- Contact -->
+  <section class="section" id="contact">
+    <div class="wrap contact-grid">
+      <div>
+        <span class="eyebrow" data-i18n="contact.eyebrow">Contact</span>
+        <h2 class="h2" data-i18n="contact.title">Parlons de votre prochain projet.</h2>
+        <p class="lede mt-24" data-i18n="contact.lede">Organisation, entrepreneur ou institution : décrivez votre besoin en quelques lignes. Nous revenons vers vous avec une première analyse et une proposition de démarche.</p>
+        <ul class="contact-details">
+          <li><small data-i18n="contact.email">E-mail</small><a href="mailto:estevaomacumba@gmail.com">estevaomacumba@gmail.com</a></li>
+          <li><small data-i18n="contact.phone">Téléphone et WhatsApp</small><a href="tel:+17065725957">+1 (706) 572-5957</a></li>
+          <li><small data-i18n="contact.hq">Siège</small><span data-i18n="contact.hqv">MWINDA DIGITAL — États-Unis</span></li>
         </ul>
-
-        <div class="socials">
-          <a href="#" aria-label="LinkedIn" data-magnetic><svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 4h4v16H4zM6 2.5A1.5 1.5 0 1 1 6 5.5 1.5 1.5 0 0 1 6 2.5zM10 8h4v2c.7-1.3 2-2.3 4-2.3 3.5 0 5 2.3 5 6V20h-4v-5.5c0-1.7-.6-3-2.4-3s-2.6 1.3-2.6 3V20h-4z" fill="currentColor"/></svg></a>
-          <a href="#" aria-label="Instagram" data-magnetic><svg viewBox="0 0 24 24" width="18" height="18"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg></a>
-          <a href="#" aria-label="X" data-magnetic><svg viewBox="0 0 24 24" width="18" height="18"><path d="M3 3l8 10-8 8h3l6.5-6.5L18 21h3l-8.5-10.5L20 3h-3l-5.5 5.5L7 3z" fill="currentColor"/></svg></a>
-          <a href="#" aria-label="YouTube" data-magnetic><svg viewBox="0 0 24 24" width="18" height="18"><rect x="2" y="5" width="20" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg></a>
-        </div>
       </div>
-
-      <form class="contact-form reveal" id="contactForm" novalidate>
-        <div class="field">
-          <input type="text" id="name" required autocomplete="name" placeholder=" " />
-          <label for="name" data-i18n="form.name">Nom complet</label>
-          <span class="line-fx"></span>
+      <form class="form card" id="contactForm" novalidate>
+        <div class="row">
+          <div class="field"><label for="name" data-i18n="form.name">Nom complet</label><input id="name" name="name" autocomplete="name" maxlength="120" required /></div>
+          <div class="field"><label for="email" data-i18n="form.email">Adresse e-mail</label><input id="email" name="email" type="email" autocomplete="email" maxlength="200" required /></div>
         </div>
         <div class="field">
-          <input type="email" id="email" required autocomplete="email" placeholder=" " />
-          <label for="email" data-i18n="form.email">Adresse email</label>
-          <span class="line-fx"></span>
-        </div>
-        <div class="field">
-          <select id="topic" required>
-            <option value="" disabled selected hidden></option>
-            <option>Agentic AI Systems</option>
-            <option>Automation</option>
-            <option>AI Training</option>
-            <option>Digital Incubation</option>
-            <option>AI Consulting</option>
-            <option data-i18n="form.other">Autre / Partenariat</option>
+          <label for="topic" data-i18n="form.topic">Sujet</label>
+          <select id="topic" name="topic" required>
+            <option value="" data-i18n="form.topic.pick">Choisir un sujet</option>
+            <option value="bi" data-i18n="form.topic.bi">AI Business Intelligence</option>
+            <option value="research" data-i18n="svc.research.title">Centre de recherche Tech</option>
+            <option value="automation" data-i18n="svc.automation.title">Automatisation intelligente</option>
+            <option value="ai-architecture" data-i18n="svc.ai-architecture.title">Architecture IA</option>
+            <option value="app-security" data-i18n="svc.app-security.title">Sécurité des applications</option>
+            <option value="ai-agents" data-i18n="svc.ai-agents.title">Agents IA</option>
+            <option value="ai-security" data-i18n="svc.ai-security.title">Sécurité AI+</option>
+            <option value="chatbots" data-i18n="svc.chatbots.title">Chatbots IA</option>
+            <option value="training" data-i18n="form.topic.training">Formation ou incubation</option>
+            <option value="other" data-i18n="form.other">Autre ou partenariat</option>
           </select>
-          <label for="topic" data-i18n="form.topic">Pôle concerné</label>
-          <span class="line-fx"></span>
         </div>
-        <!-- Bot trap: never shown, never focusable, never announced. A human
-             cannot fill it; automated form-stuffers fill everything. -->
-        <div class="hp-field" aria-hidden="true">
-          <label for="hp_site">Do not fill this in</label>
-          <input type="text" id="hp_site" name="website" tabindex="-1" autocomplete="off" />
-        </div>
-        <div class="field">
-          <textarea id="message" rows="4" required placeholder=" "></textarea>
-          <label for="message" data-i18n="form.message">Votre message</label>
-          <span class="line-fx"></span>
-        </div>
-        <button type="submit" class="btn btn-primary btn-block" data-magnetic>
-          <span data-i18n="form.submit">Envoyer le message</span>
-          <svg viewBox="0 0 24 24" width="18" height="18"><path d="M5 12h14M13 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-        <p class="form-note" id="formNote"></p>
-        <p class="form-privacy" data-i18n="form.privacy">Vos coordonnées sont enregistrées par Mwinda Digital pour répondre à votre demande, puis le message s'ouvre dans WhatsApp.</p>
+        <div class="field"><label for="message" data-i18n="form.message">Votre message</label><textarea id="message" name="message" maxlength="4000" required></textarea></div>
+        <div class="hp" aria-hidden="true"><label for="hp_site">Website</label><input id="hp_site" name="website" tabindex="-1" autocomplete="off" /></div>
+        <button class="btn" type="submit"><span data-i18n="form.submit">Envoyer le message</span><span class="arrow" aria-hidden="true">→</span></button>
+        <p class="form-note" id="formNote" role="status" aria-live="polite"></p>
+        <p class="hero-note" data-i18n="form.privacy" data-i18n-html>Vos coordonnées sont enregistrées par MWINDA DIGITAL pour répondre à votre demande, puis la conversation s'ouvre dans WhatsApp. <a href="/privacy">Politique de confidentialité</a>.</p>
       </form>
     </div>
   </section>
+</main>
 
-  <!-- FOOTER -->
-  <footer class="footer">
-    <div class="container">
-      <div class="footer-top">
-        <div class="footer-brand">
-          <div class="nav-logo">
-            <picture class="brand-logo"><source srcset="assets/brand/logo-wordmark.webp" type="image/webp" /><img src="assets/brand/logo-wordmark.png" alt="MWINDA DIGITAL" width="560" height="215" decoding="async" /></picture>
-          </div>
-          <p data-i18n="footer.tagline">Bringing Light to Your Ideas. L'écosystème digital &amp; IA qui transforme les idées en systèmes qui travaillent.</p>
-        </div>
-
-        <div class="footer-cols">
-          <div>
-            <h5 data-i18n="footer.h1">Pôles</h5>
-            <a href="#divisions">Agentic AI Systems</a>
-            <a href="#divisions">Automation</a>
-            <a href="#divisions">AI Training</a>
-            <a href="#divisions">Digital Incubation</a>
-            <a href="#divisions">AI Consulting</a>
-          </div>
-          <div>
-            <h5 data-i18n="footer.h2">Groupe</h5>
-            <a href="#about" data-i18n="footer.about">À propos</a>
-            <a href="#ecosystem" data-i18n="footer.eco">Écosystème</a>
-            <a href="bi.html" data-i18n="footer.bi">AI Business Intelligence</a>
-            <a href="os.html" data-i18n="footer.os">MWINDA OS</a>
-            <a href="#impact" data-i18n="footer.impact">Impact</a>
-            <a href="#contact" data-i18n="footer.careers">Carrières</a>
-            <a href="#contact" data-i18n="footer.press">Presse</a>
-          </div>
-          <div>
-            <h5 data-i18n="footer.h3">Légal</h5>
-            <a href="#" data-i18n="footer.legal1">Mentions légales</a>
-            <a href="#" data-i18n="footer.legal2">Confidentialité</a>
-            <a href="#" data-i18n="footer.legal3">Cookies</a>
-            <a href="#" data-i18n="footer.legal4">CGU</a>
-          </div>
-        </div>
+<!-- chrome:footer -->
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a class="brand" href="/" aria-label="MWINDA DIGITAL"><img src="/assets/brand/logo-wordmark-light.png" alt="MWINDA DIGITAL" width="540" height="201" loading="lazy" /></a>
+        <p data-i18n="chrome.tagline">Bringing Light to Your Ideas. Nous concevons, sécurisons et déployons l'intelligence artificielle pour les organisations d'Afrique et d'ailleurs.</p>
       </div>
-      <div class="footer-bottom">
-        <span><span data-i18n="footer.rights1">©</span> <span id="year"></span> <span data-i18n="footer.rights2">MWINDA DIGITAL. Tous droits réservés.</span></span>
-        <span data-i18n="footer.craft" data-i18n-html>Crafted with <span class="gold-text">light</span> &amp; precision.</span>
+      <div>
+        <h4 data-i18n="chrome.services">Services</h4>
+        <ul>
+          <li><a href="/services/research" data-i18n="svc.research.title">Centre de recherche Tech</a></li>
+          <li><a href="/services/automation" data-i18n="svc.automation.title">Automatisation intelligente</a></li>
+          <li><a href="/services/ai-architecture" data-i18n="svc.ai-architecture.title">Architecture IA</a></li>
+          <li><a href="/services/app-security" data-i18n="svc.app-security.title">Sécurité des applications</a></li>
+          <li><a href="/services/ai-agents" data-i18n="svc.ai-agents.title">Agents IA</a></li>
+          <li><a href="/services/ai-security" data-i18n="svc.ai-security.title">Sécurité AI+</a></li>
+          <li><a href="/services/chatbots" data-i18n="svc.chatbots.title">Chatbots IA</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 data-i18n="chrome.products">Produits</h4>
+        <ul>
+          <li><a href="/bi" data-i18n="chrome.bi">AI Business Intelligence</a></li>
+          <li><a href="/os" data-i18n="chrome.os">MWINDA OS</a></li>
+          <li><a href="/demo" data-i18n="chrome.demo">Démo du site</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 data-i18n="chrome.company">Entreprise</h4>
+        <ul>
+          <li><a href="/#contact" data-i18n="chrome.contact">Contact</a></li>
+          <li><a href="/privacy" data-i18n="chrome.privacy">Confidentialité</a></li>
+          <li><a href="/terms" data-i18n="chrome.terms">Conditions d'utilisation</a></li>
+          <li><a href="/security" data-i18n="chrome.security">Sécurité</a></li>
+        </ul>
       </div>
     </div>
-  </footer>
-
-  <div class="fab-stack">
-    <a href="bi.html" class="os-fab bi-fab" aria-label="MWINDA AI Business Intelligence">
-      <span class="os-fab-dot"></span>
-      <span class="os-fab-label" data-i18n="fab.bi">AI&nbsp;Business&nbsp;Intelligence</span>
-    </a>
-    <a href="os.html" class="os-fab os-fab-secondary" aria-label="MWINDA OS">
-      <span class="os-fab-label">MWINDA&nbsp;OS</span>
-    </a>
+    <div class="footer-base">
+      <span>© <span data-year>2026</span> <span data-i18n="chrome.rights">MWINDA DIGITAL. Tous droits réservés.</span></span>
+      <span>Bringing Light to Your Ideas</span>
+    </div>
   </div>
+</footer>
+<!-- /chrome:footer -->
 
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
-  <script src="i18n.js?v=8"></script>
-  <script src="video-bg.js?v=1"></script>
-  <script src="script.js?v=6"></script>
+<script src="/i18n-site.js?v=3"></script>
+<script src="/i18n-home.js?v=9"></script>
+<script src="/i18n.js?v=9"></script>
+<script src="/site.js?v=3"></script>
 </body>
 </html>

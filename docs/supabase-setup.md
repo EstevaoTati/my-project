@@ -1,61 +1,80 @@
 # Supabase — setup and data model
 
-Platform data (AI Business Intelligence projects, contact leads, product
-metrics) is stored in Supabase. This is the 15-minute setup.
+AI Business Intelligence accounts (Supabase Auth), their projects, contact
+leads and product metrics are stored in Supabase. This is the setup.
 
-## 1. Create the project
+## 1. Create a project for MWINDA alone
 
-1. https://supabase.com → **New project**. Pick the region closest to your
-   users — for the DRC, `eu-central-1` (Frankfurt) is usually the fastest.
-2. Save the database password somewhere safe. You will not need it for the
-   site, but you will need it for the CLI or the SQL editor later.
+1. https://supabase.com → **New project**, in its own organisation or at
+   least its own project. **Do not reuse a project that serves another
+   product:** a project has one user list, one set of auth e-mails and one
+   set of keys, so a second product would share MWINDA's sign-ups and any
+   incident on one would reach the other. The free plan allows two active
+   projects per organisation; if both are taken, pause one or upgrade
+   (a paid decision for the founder).
+2. Region: closest to the users — for the DRC, `eu-central-1` (Frankfurt).
+3. Save the database password in a password manager.
 
 ## 2. Create the tables
 
-Supabase dashboard → **SQL Editor** → **New query** → paste the whole of
-`supabase/migrations/0001_init.sql` → **Run**. Then do the same with
-`0002_retention.sql`, `0003_reference_data.sql` and
-`0004_reference_refresh.sql`, in that order.
+SQL Editor → New query → run each file of `supabase/migrations/` **in
+order** (`0001` … `0006`). `0004` schedules the reference refresh and the
+retention purge with `pg_cron`; `0006` adds accounts: `projects.user_id`
+(cascading delete), the `bi_usage` quota table and `bi_take_credit()`, and
+schedules the 31-day usage purge.
 
-`0004` also schedules both recurring jobs with `pg_cron` — the monthly
-reference refresh and the weekly retention purge — so nothing needs to be
-scheduled by hand any more.
+Then **Advisors → Security advisor**: it must report no "RLS disabled" and
+no "public can execute SECURITY DEFINER function" item.
 
-That creates `projects`, `leads`, `events`, the `kpi_overview` view, the
-`updated_at` trigger, the reference-data tables, and — importantly — enables
-Row Level Security with **no policies** on every table.
+## 3. Configure Auth (Authentication → settings)
 
-`0003` also adds `sources` and `grounding` to `projects`: a dossier records
-which references it was written against, so a later data refresh cannot
-retroactively change what a finished document claims to cite.
+| Setting | Value | Why |
+|---|---|---|
+| Sign-ups | enabled, **Confirm email ON** | No account works before its address is verified |
+| Site URL | the production URL, e.g. `https://<site>.netlify.app` | Links in e-mails point here |
+| Redirect URLs | `https://<site>/account/confirm`, `https://<site>/account/reset` | Nothing else may receive a token |
+| Minimum password length | 12 | Matches the server-side policy |
+| Leaked password protection | ON (where the plan offers it) | Refuses passwords from known breaches |
+| Session time-box / inactivity timeout | e.g. 30 days / 7 days (plan permitting) | Bounds a stolen refresh token |
+| Email OTP length | 8 or more | A short code is guessable |
+| SMTP | a custom sender (Resend, Postmark, SES…) before launch | The built-in sender is rate-limited and for testing only |
 
-## 3. Wire it to the site
+**E-mail templates** (Authentication → Email templates). The site verifies
+tokens itself, so the links must carry the token hash to its pages:
 
-Supabase dashboard → **Project Settings → API**. Copy:
+- *Confirm signup*:
+  `{{ .SiteURL }}/account/confirm?token_hash={{ .TokenHash }}&type=email`
+- *Reset password*:
+  `{{ .SiteURL }}/account/reset?token_hash={{ .TokenHash }}&type=recovery`
+- *Change email address*:
+  `{{ .SiteURL }}/account/confirm?token_hash={{ .TokenHash }}&type=email_change`
 
-| Supabase field | Netlify environment variable |
+## 4. Wire it to the site
+
+Project Settings → API. Netlify → Site configuration → Environment variables:
+
+| Supabase field | Netlify variable |
 |---|---|
 | Project URL | `SUPABASE_URL` |
-| `service_role` secret | `SUPABASE_SERVICE_KEY` |
+| `anon` / publishable key | `SUPABASE_ANON_KEY` (used **server-side** for Auth calls) |
+| `service_role` / secret key | `SUPABASE_SERVICE_KEY` |
 
-Netlify → *Site configuration → Environment variables* → add both, "Same value
-for all deploy contexts".
+Add `BI_DISPATCH_SECRET` (`openssl rand -hex 32`) and `ALLOWED_ORIGINS` too —
+see `.env.example`. Redeploy.
 
-**The `service_role` key bypasses every security rule in the database.** It
-belongs only in Netlify's environment variables — never in the repository,
-never in a page, never in a chat. The site never sends it to a browser.
+**The `service_role` key bypasses every rule in the database.** Netlify env
+vars only — never the repository, a page, a chat. The browser never receives
+any Supabase key, not even the anon key.
 
-You do **not** need the `anon` key. The browser never talks to Supabase.
+## 5. Check it works
 
-## 4. Check it works
-
-Open `/bi`, type an idea, wait two seconds. The line under the button should
-change from *"Saved in this browser"* to *"Saved to your MWINDA account"*.
-Then in Supabase → **Table Editor → projects**, your row is there.
-
-If it still says "Saved in this browser", the variables are missing or
-mistyped — the site is designed to keep working locally in that case rather
-than break.
+1. `/bi` signed out shows the product page with *Create a free account*.
+2. Sign up → the confirmation e-mail arrives → its link opens
+   `/account/confirm` and lands on `/bi`.
+3. Type an idea: the line under the button turns to *Saved to your MWINDA
+   account*; Table Editor → `projects` shows the row with your `user_id`.
+4. Sign in as a second account and open the first account's project link:
+   it must say the project cannot be opened.
 
 ---
 
@@ -72,21 +91,17 @@ through a Netlify function (`project.mjs`, `lead.mjs`) that holds the
 pointed a Supabase client at the project, they would read zero rows. Deny by
 default.
 
-**Projects are owned by a capability token, not an account.** This MVP has no
-login. On first save, the server issues a 32-byte token and stores only its
-SHA-256. A project is returned only when the request carries both the
-unguessable uuid and the matching token. Consequences, stated plainly:
-
-- A database dump does **not** hand over API access — the tokens are not in it.
-- The "Copy access link" button produces `…/bi.html#p=<id>.<token>`. That link
-  **is** the credential: anyone holding it can open and edit that project.
-  Treat it like a password. The fragment is never sent to the server by the
-  browser, so it does not appear in server logs.
-- Lose the token and the project is unreachable through the API. There is no
-  recovery flow, by design of a login-less MVP.
+**Projects belong to an account.** `project.mjs` takes the owner from the
+session (Supabase validates the cookie's token on every call) and filters
+every query by `user_id`. Another account's project answers 404. The
+`authenticated` owner policy on `projects` is defence in depth only: table
+grants stay revoked, so PostgREST serves nothing even with a user token.
+Rows created before accounts existed (token-owned, `user_id` null) are not
+reachable through the app any more; this new project starts empty.
 
 **Personal data.** `leads` holds names, emails and messages. The contact form
-says so next to the submit button. `0002_retention.sql` makes the promise
+says so next to the submit button, and the privacy page states the same
+retention as the code (18 months for leads, 12 for events). `0002_retention.sql` makes the promise
 real: `purge_expired()` deletes leads older than 18 months and events older
 than 12, and `erase_lead('someone@example.com')` handles an erasure request
 without hand-written SQL. `0004` schedules the purge weekly with `pg_cron`, so

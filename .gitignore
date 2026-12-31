@@ -1,6 +1,8 @@
 node_modules/
 .netlify/
 .env
+.env.*
+!.env.example
 
 # Output of scripts/fetch-reference-data.mjs. Supabase is the runtime source of
 # reference data; this file is the working artifact of a refresh, so committing

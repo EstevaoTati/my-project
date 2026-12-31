@@ -22,3 +22,15 @@ const J = await import(R + "_jobs.mjs");
 const id = J.newJobId(); assert.match(id, /^[0-9a-f]{36}$/);
 assert.ok(Math.abs(parseInt(id.slice(0, 8), 16) * 1000 - Date.now()) < 5000);
 console.log("job id: ok", id);
+
+// Dispatch signatures: right one accepted; wrong, short, non-hex or missing
+// ones answer false without throwing.
+process.env.BI_DISPATCH_SECRET = process.env.BI_DISPATCH_SECRET || "unit-test-secret-0123456789abcdef";
+const body = JSON.stringify({ jobId: id, ts: Date.now() });
+const sig = J.signDispatch(body);
+assert.equal(J.dispatchValid(body, sig), true);
+assert.equal(J.dispatchValid(body + " ", sig), false);
+for (const bad of ["z".repeat(64), "ab", "", null, undefined, 42, sig.toUpperCase(), sig.slice(0, 63) + "g"]) {
+  assert.equal(J.dispatchValid(body, bad), false, "accepted " + String(bad).slice(0, 12));
+}
+console.log("dispatch signature: ok");

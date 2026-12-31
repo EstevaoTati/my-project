@@ -1,53 +1,113 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr" class="no-js" data-title-key="big.meta.title">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="MWINDA AI BUSINESS INTELLIGENCE — describe your idea and turn it into a structured business project: business model, business plan, financial projections, regulatory checklist and roadmap, exportable as a professional dossier." />
-  <title>MWINDA AI Business Intelligence — From Idea to Business</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>MWINDA AI Business Intelligence — De l'idée à l'entreprise</title>
+  <meta name="description" content="Décrivez votre idée : MWINDA AI Business Intelligence la transforme en analyse, business model, business plan, prévisions financières, checklist réglementaire, feuille de route et dossier PDF." data-i18n="big.meta.desc" data-i18n-attr="content" />
+  <meta name="theme-color" content="#FAF9F5" />
+  <meta property="og:title" content="MWINDA AI Business Intelligence" />
+  <meta property="og:description" content="From idea to business: analysis, business plan, financials, compliance and a PDF dossier." />
+  <meta property="og:image" content="/assets/brand/logo-full.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800;900&family=Exo+2:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/brand/favicon-180.png" />
-  <meta name="theme-color" content="#050507" />
-  <link rel="stylesheet" href="bi.css?v=13" />
-  <link rel="stylesheet" href="tech.css?v=1" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..650&family=JetBrains+Mono:wght@500&family=Source+Serif+4:ital,opsz,wght@0,8..60,300..600;1,8..60,400&display=swap" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/favicon-180.png" />
+  <link rel="stylesheet" href="/site.css?v=3" />
+  <link rel="stylesheet" href="/bi.css?v=15" />
 </head>
-<body>
-
-<div class="site-bg" aria-hidden="true">
-  <!-- Poster first: video-bg.js reveals the video only once it is playing,
-       so this artwork covers every failure mode. See docs/hero-video.md. -->
-  <video autoplay muted loop playsinline preload="metadata"
-         poster="assets/mwinda-loop-landscape.jpg">
-    <source src="assets/mwinda-loop-landscape.mp4" type="video/mp4" media="(min-aspect-ratio: 4/5)" />
-    <source src="assets/mwinda-loop-portrait.mp4" type="video/mp4" />
-  </video>
-  <picture>
-    <source srcset="assets/mwinda-loop-portrait.jpg" media="(max-aspect-ratio: 4/5)" />
-    <img class="site-bg-img" src="assets/mwinda-loop-landscape.jpg" alt="" decoding="async" fetchpriority="high" />
-  </picture>
-  <div class="site-bg-ignite"></div>
-  <div class="site-bg-veil"></div>
-</div>
-
-
-<div class="topbar no-print">
-  <div class="wrap topbar-in">
-    <a class="brand" href="index.html" aria-label="MWINDA DIGITAL — accueil"><picture class="brand-logo"><source srcset="assets/brand/logo-wordmark.webp" type="image/webp" /><img src="assets/brand/logo-wordmark.png" alt="MWINDA DIGITAL" width="560" height="215" decoding="async" /></picture></a>
-    <div class="topbar-spacer"></div>
-    <a class="back" href="index.html">← Site</a>
+<body class="bi-page">
+<!-- chrome:header -->
+<a class="skip" href="#main" data-i18n="chrome.skip">Aller au contenu</a>
+<header class="site-header" id="top">
+  <div class="wrap bar">
+    <a class="brand" href="/" aria-label="MWINDA DIGITAL"><img src="/assets/brand/logo-wordmark-light.png" alt="MWINDA DIGITAL" width="540" height="201" /></a>
+    <nav class="nav" aria-label="Navigation principale">
+      <div class="nav-drop">
+        <button type="button" aria-expanded="false" aria-controls="drop-services"><span data-i18n="chrome.services">Services</span><svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+        <div class="drop-panel" id="drop-services">
+          <a href="/services/research"><strong data-i18n="svc.research.title">Centre de recherche Tech</strong><span data-i18n="svc.research.nav">Recherche appliquée en IA et en logiciel</span></a>
+          <a href="/services/automation"><strong data-i18n="svc.automation.title">Automatisation intelligente</strong><span data-i18n="svc.automation.nav">Vos processus exécutés sans erreur</span></a>
+          <a href="/services/ai-architecture"><strong data-i18n="svc.ai-architecture.title">Architecture IA</strong><span data-i18n="svc.ai-architecture.nav">Concevoir des systèmes d'IA fiables</span></a>
+          <a href="/services/app-security"><strong data-i18n="svc.app-security.title">Sécurité des applications</strong><span data-i18n="svc.app-security.nav">Logiciels et audits de sécurité applicative</span></a>
+          <a href="/services/ai-agents"><strong data-i18n="svc.ai-agents.title">Agents IA</strong><span data-i18n="svc.ai-agents.nav">Des agents qui exécutent, sous contrôle</span></a>
+          <a href="/services/ai-security"><strong data-i18n="svc.ai-security.title">Sécurité AI+</strong><span data-i18n="svc.ai-security.nav">Protéger vos systèmes d'IA et vos données</span></a>
+          <a href="/services/chatbots"><strong data-i18n="svc.chatbots.title">Chatbots IA</strong><span data-i18n="svc.chatbots.nav">Assistants conversationnels sur vos canaux</span></a>
+        </div>
+      </div>
+      <a href="/services/research" data-i18n="chrome.research">Recherche</a>
+      <a href="/bi" data-i18n="chrome.bi">AI Business Intelligence</a>
+      <a href="/os" data-i18n="chrome.os">MWINDA OS</a>
+      <a href="/#contact" data-i18n="chrome.contact">Contact</a>
+    </nav>
+    <div class="header-actions">
+      <div class="lang-switch" role="group" aria-label="Langue"><button type="button" data-lang="fr">FR</button><button type="button" data-lang="en">EN</button></div>
+      <a class="btn btn-sm" href="/bi" data-i18n="chrome.try">Essayer AI BI</a>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Menu"><span></span></button>
+    </div>
   </div>
-</div>
+  <div class="mobile-menu" id="mobile-menu">
+    <div class="group">
+      <p class="group-title" data-i18n="chrome.services">Services</p>
+      <a href="/services/research" data-i18n="svc.research.title">Centre de recherche Tech</a>
+      <a href="/services/automation" data-i18n="svc.automation.title">Automatisation intelligente</a>
+      <a href="/services/ai-architecture" data-i18n="svc.ai-architecture.title">Architecture IA</a>
+      <a href="/services/app-security" data-i18n="svc.app-security.title">Sécurité des applications</a>
+      <a href="/services/ai-agents" data-i18n="svc.ai-agents.title">Agents IA</a>
+      <a href="/services/ai-security" data-i18n="svc.ai-security.title">Sécurité AI+</a>
+      <a href="/services/chatbots" data-i18n="svc.chatbots.title">Chatbots IA</a>
+    </div>
+    <div class="group">
+      <p class="group-title" data-i18n="chrome.products">Produits</p>
+      <a href="/bi" data-i18n="chrome.bi">AI Business Intelligence</a>
+      <a href="/os" data-i18n="chrome.os">MWINDA OS</a>
+      <a href="/#contact" data-i18n="chrome.contact">Contact</a>
+    </div>
+    <a class="btn" href="/bi" data-i18n="chrome.try">Essayer AI BI</a>
+  </div>
+</header>
+<!-- /chrome:header -->
 
+<main id="main">
+
+<!-- Signed out: what the product does, and the way in. The app below needs a
+     verified account — every generation is tied to it. -->
+<section class="bi-gate" id="biGate" hidden>
+  <div class="wrap">
+    <div class="hero">
+      <span class="eyebrow" data-i18n="big.eyebrow">MWINDA AI Business Intelligence</span>
+      <h1 class="display" data-i18n="big.title">De l'idée à l'entreprise, en quelques minutes.</h1>
+      <p class="lede" data-i18n="big.lede">Décrivez votre idée dans vos mots. MWINDA l'analyse, construit le business model et le business plan, propose des prévisions financières, liste les obligations réglementaires de votre pays et trace la feuille de route. Vous repartez avec un dossier PDF professionnel.</p>
+      <div class="alert err" id="gateNote" role="alert" hidden></div>
+      <div class="btn-row">
+        <a class="btn" id="gateSignup" href="/account/signup?next=/bi"><span data-i18n="bi.cta">Créer un compte gratuit</span><span class="arrow" aria-hidden="true">→</span></a>
+        <a class="btn btn-ghost" id="gateLogin" href="/account/login?next=/bi" data-i18n="chrome.signin">Se connecter</a>
+      </div>
+      <p class="hero-note" data-i18n="big.note">Un compte gratuit avec une adresse e-mail vérifiée est nécessaire : vos projets restent privés et vous les retrouvez sur tous vos appareils.</p>
+    </div>
+    <div class="grid grid-4 bi-gate-steps">
+      <div class="card"><span class="num">01</span><h2 class="h3" data-i18n="big.f1.t">Analyse</h2><p data-i18n="big.f1.d">Ce que MWINDA comprend de votre idée, ce qu'il remet en question, et ce que vous devez vérifier.</p></div>
+      <div class="card"><span class="num">02</span><h2 class="h3" data-i18n="big.f2.t">Business model et plan</h2><p data-i18n="big.f2.d">Les neuf blocs du Business Model Canvas et un business plan en dix-sept sections, modifiables.</p></div>
+      <div class="card"><span class="num">03</span><h2 class="h3" data-i18n="big.f3.t">Finances et conformité</h2><p data-i18n="big.f3.d">Trois scénarios financiers calculés dans votre navigateur, et une checklist réglementaire pour votre pays.</p></div>
+      <div class="card"><span class="num">04</span><h2 class="h3" data-i18n="big.f4.t">Feuille de route et PDF</h2><p data-i18n="big.f4.d">Quatre phases de tâches concrètes, puis un dossier complet à télécharger en PDF.</p></div>
+    </div>
+  </div>
+</section>
+
+<div class="bi-app" id="biApp" hidden>
 <div class="wrap">
 
-  <header class="hero no-print">
-    <div class="hero-media-scan" aria-hidden="true"></div>
-    <p class="eyebrow"><b>Mwinda Digital</b> · AI Business Intelligence</p>
-    <h1>From Idea <span class="thin">to Business</span></h1>
-    <p class="lede">Describe your idea. MWINDA structures it, analyses it and turns it into a professional business dossier — model, plan, financials, regulatory checklist and roadmap. <span id="langNote">De l'idée à l'entreprise : écrivez en français ou en anglais, MWINDA répond dans votre langue.</span></p>
+  <header class="bi-head no-print">
+    <div>
+      <p class="eyebrow">MWINDA AI Business Intelligence</p>
+      <h1 class="h1">From idea to business</h1>
+      <p class="lede">Describe your idea. MWINDA structures it, analyses it and turns it into a professional business dossier — model, plan, financials, regulatory checklist and roadmap. <span id="langNote">Écrivez en français ou en anglais, MWINDA répond dans votre langue.</span></p>
+    </div>
+    <div class="bi-user">
+      <span class="muted" id="biUser"></span>
+      <a class="btn btn-sm btn-ghost" href="/account">My projects</a>
+    </div>
   </header>
 
   <nav class="rail no-print" id="rail" aria-label="Steps"></nav>
@@ -55,7 +115,7 @@
   <!-- ============================== 0 · START ============================== -->
   <section class="step active" id="step-start">
     <h2>Your <span class="g">project</span></h2>
-    <p class="sub">Six steps, each editable before the next. Your project is saved as you work — in this browser, and on the MWINDA server when storage is enabled, so you can pick it up from another device.</p>
+    <p class="sub">Six steps, each editable before the next. Your project is saved to your MWINDA account as you work, so you can pick it up from any device.</p>
 
     <div class="panel">
       <h3>What do you want to do?</h3>
@@ -64,7 +124,7 @@
 
     <div class="panel">
       <h3>Where</h3>
-      <p class="sub" style="margin-bottom:18px">Jurisdiction changes everything downstream — costs, legal form, obligations. MWINDA never treats a rule as universal.</p>
+      <p class="sub tight">Jurisdiction changes everything downstream — costs, legal form, obligations. MWINDA never treats a rule as universal.</p>
       <div class="grid-2">
         <div class="field">
           <label for="country">Country *</label>
@@ -105,11 +165,11 @@
         <button class="btn ghost small" id="btnReset" type="button">Start over</button>
       </div>
       <div id="startStatus"></div>
-      <p class="sync local" id="syncState">Saved in this browser</p>
+      <p class="sync local" id="syncState">Not saved yet</p>
     </div>
 
     <div class="panel" id="savedPanel" hidden>
-      <h3>Saved projects</h3>
+      <h3>Your projects</h3>
       <div id="savedList"></div>
     </div>
   </section>
@@ -189,11 +249,11 @@
 
   <!-- ============================== 7 · DOSSIER ============================== -->
   <section class="step" id="step-dossier">
-    <div class="actions no-print" style="margin-top:0;margin-bottom:24px">
+    <div class="actions no-print top">
       <button class="btn" id="btnPrint">Download the full dossier (PDF)</button>
       <button class="btn ghost" id="btnPrintDialog" type="button">Print</button>
       <button class="btn ghost" id="btnSaveJson">Export data (JSON)</button>
-      <button class="btn ghost" id="btnLink">Copy access link</button>
+      <button class="btn ghost" id="btnLink">Copy link to this project</button>
       <button class="btn ghost" data-all type="button" id="btnAllMissing" hidden>Generate the missing sections ⚡</button>
       <span class="footnote">The PDF is written by MWINDA and saved straight to your device — no print dialog. “Print” opens your browser’s dialog instead, if you prefer it.</span>
     </div>
@@ -207,15 +267,61 @@
     <div id="dossierOut"></div>
   </section>
 
-  <footer class="site no-print">
-    MWINDA AI Business Intelligence · Mwinda Digital — Bringing Light to Your Ideas.<br />
-    Analyses, projections and regulatory information are generated by AI as general orientation. They are not legal, tax, accounting or investment advice.
-  </footer>
+  <p class="bi-disclaimer no-print">Analyses, projections and regulatory information are generated by AI as general orientation. They are not legal, tax, accounting or investment advice.</p>
 </div>
+</div>
+</main>
 
-<script src="video-bg.js?v=1"></script>
+<!-- chrome:footer -->
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a class="brand" href="/" aria-label="MWINDA DIGITAL"><img src="/assets/brand/logo-wordmark-light.png" alt="MWINDA DIGITAL" width="540" height="201" loading="lazy" /></a>
+        <p data-i18n="chrome.tagline">Bringing Light to Your Ideas. Nous concevons, sécurisons et déployons l'intelligence artificielle pour les organisations d'Afrique et d'ailleurs.</p>
+      </div>
+      <div>
+        <h4 data-i18n="chrome.services">Services</h4>
+        <ul>
+          <li><a href="/services/research" data-i18n="svc.research.title">Centre de recherche Tech</a></li>
+          <li><a href="/services/automation" data-i18n="svc.automation.title">Automatisation intelligente</a></li>
+          <li><a href="/services/ai-architecture" data-i18n="svc.ai-architecture.title">Architecture IA</a></li>
+          <li><a href="/services/app-security" data-i18n="svc.app-security.title">Sécurité des applications</a></li>
+          <li><a href="/services/ai-agents" data-i18n="svc.ai-agents.title">Agents IA</a></li>
+          <li><a href="/services/ai-security" data-i18n="svc.ai-security.title">Sécurité AI+</a></li>
+          <li><a href="/services/chatbots" data-i18n="svc.chatbots.title">Chatbots IA</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 data-i18n="chrome.products">Produits</h4>
+        <ul>
+          <li><a href="/bi" data-i18n="chrome.bi">AI Business Intelligence</a></li>
+          <li><a href="/os" data-i18n="chrome.os">MWINDA OS</a></li>
+          <li><a href="/demo" data-i18n="chrome.demo">Démo du site</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 data-i18n="chrome.company">Entreprise</h4>
+        <ul>
+          <li><a href="/#contact" data-i18n="chrome.contact">Contact</a></li>
+          <li><a href="/privacy" data-i18n="chrome.privacy">Confidentialité</a></li>
+          <li><a href="/terms" data-i18n="chrome.terms">Conditions d'utilisation</a></li>
+          <li><a href="/security" data-i18n="chrome.security">Sécurité</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-base">
+      <span>© <span data-year>2026</span> <span data-i18n="chrome.rights">MWINDA DIGITAL. Tous droits réservés.</span></span>
+      <span>Bringing Light to Your Ideas</span>
+    </div>
+  </div>
+</footer>
+<!-- /chrome:footer -->
 
-<script src="bi-pdf.js?v=3"></script>
-<script src="bi.js?v=10"></script>
+<script src="/i18n-site.js?v=3"></script>
+<script src="/i18n.js?v=9"></script>
+<script src="/site.js?v=3"></script>
+<script src="/bi-pdf.js?v=3"></script>
+<script src="/bi.js?v=11"></script>
 </body>
 </html>
