@@ -7,10 +7,12 @@
 // which the platform killed mid-stream — the browser saw the stream stop with
 // no result and no error, and reported "no result received".
 //
-// Nothing here is reachable from the browser: the dispatcher (bi.mjs) does all
-// the validation, rate limiting and budget accounting, and only then invokes
-// this. It writes progress and the final outcome to the job record, which
-// bi-status.mjs serves back.
+// This is a public URL, like every Netlify function: anyone can POST to it. So
+// it does nothing unless the request was signed by the dispatcher (bi.mjs),
+// which does all the validation, account checks, rate limiting and budget
+// accounting first — and only for a job the dispatcher queued, at most once.
+// It writes progress and the final outcome to the job record, which
+// bi-status.mjs serves back to that job's owner.
 //
 // Deliberate design choice, unchanged: the model proposes financial
 // ASSUMPTIONS, it does not compute the projection. LLMs are unreliable at
@@ -19,7 +21,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { audit } from "./_security.mjs";
 import { referenceFor } from "./_reference.mjs";
-import { putJob } from "./_jobs.mjs";
+import { putJob, getJob, dispatchValid, DISPATCH_MAX_AGE_MS } from "./_jobs.mjs";
 import {
   STAGES, BASE, STAGE_PROMPT, PLAN_IDS, PLAN_PARTS, planPart, normalize, missingFields,
   clampProject, contextBlock, priorBlock,
@@ -87,22 +89,38 @@ async function call(client, args, audit_) {
 }
 
 export default async (req) => {
+  const done = () => new Response("", { status: 202 });
+  const raw = await req.text().catch(() => "");
+  if (raw.length > 300 * 1024 || !dispatchValid(raw, req.headers.get("x-mwinda-signature"))) {
+    audit("bi.worker_unsigned", { ip: req.headers.get("x-nf-client-connection-ip") || "unknown" });
+    return done();
+  }
   let body = {};
-  try { body = await req.json(); } catch { return new Response("", { status: 202 }); }
+  try { body = JSON.parse(raw); } catch { return done(); }
 
-  const { jobId, stage, ip, founder } = body;
+  const { jobId, stage, ip, founder, owner, ts } = body;
   const spec = STAGES[stage];
-  // The dispatcher validated all of this. If it is wrong here, something
-  // invoked us directly — record nothing and stop.
-  if (!jobId || !spec) return new Response("", { status: 202 });
+  if (!jobId || !spec || !owner || !(Math.abs(Date.now() - Number(ts)) < DISPATCH_MAX_AGE_MS)) {
+    audit("bi.worker_stale", { ip, stage });
+    return done();
+  }
+  // Replay protection: a signed request runs only while its job is still
+  // queued, for the owner it was queued for. The first run marks it running.
+  const queued = await getJob(jobId).catch(() => null);
+  if (!queued || queued.status !== "queued" || queued.owner !== owner) {
+    audit("bi.worker_replay", { ip, stage });
+    return done();
+  }
 
+  // Every write keeps the owner: bi-status serves a job only to them.
+  const put = (record) => putJob(jobId, { ...record, owner });
   const fail = async (error, tokens) => {
-    await putJob(jobId, { status: "error", stage, error, tokens: tokens || 0 });
+    await put({ status: "error", stage, error, tokens: tokens || 0 });
   };
   const note = (event, fields) => audit(event, { ip, stage, ...fields });
 
   try {
-    await putJob(jobId, { status: "running", stage, chars: 0 });
+    await put({ status: "running", stage, chars: 0 });
 
     const project = clampProject(body.project);
     // Grounding, resolved before the model is called. A missing database, an
@@ -125,7 +143,7 @@ export default async (req) => {
       if (total - lastWrite > 1500 && now - lastAt > 2000) {
         lastWrite = total;
         lastAt = now;
-        putJob(jobId, { status: "running", stage, chars: total }).catch(() => { /* progress is optional */ });
+        put({ status: "running", stage, chars: total }).catch(() => { /* progress is optional */ });
       }
     };
 
@@ -161,7 +179,7 @@ export default async (req) => {
     // sources exist, which were consulted, how many figures were injected —
     // stays server-side: it is how the engine knows where official data lives,
     // and that is methodology, not something to publish with every dossier.
-    await putJob(jobId, { status: "done", stage, data: result.data, tokens: result.tokens });
+    await put({ status: "done", stage, data: result.data, tokens: result.tokens });
   } catch (error) {
     if (error instanceof StageError) {
       note(error.message.includes("cut short") ? "bi.truncated" : "bi.incomplete_output", {});
@@ -178,5 +196,5 @@ export default async (req) => {
     ).catch(() => { /* the job then expires, and the client says so */ });
   }
 
-  return new Response("", { status: 202 });
+  return done();
 };

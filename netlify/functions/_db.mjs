@@ -66,6 +66,12 @@ export const insert = (table, row) =>
 export const update = (table, query, patch) =>
   request(`/${table}?${query}`, { method: "PATCH", body: patch, prefer: "return=representation" });
 
+export const remove = (table, query) =>
+  request(`/${table}?${query}`, { method: "DELETE", prefer: "return=representation" });
+
+/** Call a Postgres function exposed through PostgREST (service role only). */
+export const rpc = (fn, args) => request(`/rpc/${fn}`, { method: "POST", body: args });
+
 /** Fire-and-forget analytics: a failed event must never break a user action. */
 export async function logEvent(event, projectId = null, meta = {}) {
   if (!configured()) return;
@@ -74,10 +80,9 @@ export async function logEvent(event, projectId = null, meta = {}) {
   } catch { /* analytics is best-effort by design */ }
 }
 
-// ------------------------------------------------------- project ownership --
-// Without user accounts, a project belongs to whoever holds its unguessable id
-// AND its secret token. Only the token's SHA-256 is stored, so a database dump
-// does not by itself grant API access to anyone's business plan.
+// ------------------------------------------------------------ token helpers --
+// Projects now belong to accounts (projects.user_id). These remain for
+// capability tokens elsewhere: only a token's SHA-256 is ever stored.
 
 export const newToken = () => randomBytes(32).toString("base64url");
 export const hashToken = (token) => createHash("sha256").update(String(token), "utf8").digest("hex");

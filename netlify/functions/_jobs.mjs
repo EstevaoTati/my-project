@@ -16,6 +16,34 @@
 // and a dossier that cannot be generated at all is a worse failure than one
 // that cannot be shared between devices.
 import { getStore } from "@netlify/blobs";
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+// ------------------------------------------------------------ dispatch --
+// bi-run-background is a public URL like every Netlify function. Before this,
+// anyone could POST a stage to it directly and spend the Anthropic key with
+// none of bi.mjs's checks — no account, no rate limit, no budget. The
+// dispatcher now signs what it sends, and the worker refuses anything unsigned,
+// stale, or for a job the dispatcher did not queue.
+function dispatchKey() {
+  // A dedicated secret when set; otherwise one derived from a secret both
+  // functions already hold, under its own label so it is never the key itself.
+  const base = process.env.BI_DISPATCH_SECRET || process.env.SUPABASE_SERVICE_KEY || process.env.ANTHROPIC_API_KEY;
+  return base ? createHmac("sha256", base).update("mwinda-bi-dispatch-v1").digest() : null;
+}
+
+/** Signature for a raw dispatch body, or null when no secret is available. */
+export function signDispatch(raw) {
+  const key = dispatchKey();
+  return key ? createHmac("sha256", key).update(raw).digest("hex") : null;
+}
+
+/** Constant-time check of a dispatch signature. */
+export function dispatchValid(raw, sig) {
+  const expected = signDispatch(raw);
+  if (!expected || typeof sig !== "string" || sig.length !== expected.length) return false;
+  return timingSafeEqual(Buffer.from(expected, "hex"), Buffer.from(sig, "hex"));
+}
+export const DISPATCH_MAX_AGE_MS = 120_000;
 
 const STORE = "bi-jobs";
 
@@ -54,10 +82,11 @@ export async function putJob(id, record) {
   await store().setJSON(id, { ...record, at: Date.now() });
 }
 
+
 export async function getJob(id) {
   const rec = await store().get(id, { type: "json" });
   if (!rec) return null;
-  if (Date.now() - (rec.at || 0) > JOB_TTL_MS) return { status: "expired" };
+  if (Date.now() - (rec.at || 0) > JOB_TTL_MS) return { status: "expired", owner: rec.owner };
   return rec;
 }
 

@@ -2,14 +2,23 @@
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 const B = "http://127.0.0.1:4700/.netlify/functions/";
-const H = { origin: "http://127.0.0.1:4700", "content-type": "application/json" };
+const H = { origin: "http://127.0.0.1:4700", "content-type": "application/json", "x-nf-client-connection-ip": "10.250." + (Date.now() % 250) + ".1" };
+// Generation needs a verified account: sign one up and follow the e-mail link.
+{
+  const email = "api." + Date.now() + "@example.test";
+  await fetch(B + "auth", { method: "POST", headers: H, body: JSON.stringify({ action: "signup", email, password: "harness passphrase 1", accept: true }) });
+  const [m] = await (await fetch("http://127.0.0.1:4701/__mail?to=" + encodeURIComponent(email))).json();
+  const v = await fetch(B + "auth", { method: "POST", headers: H, body: JSON.stringify({ action: "confirm", token_hash: m.token_hash, type: "email" }) });
+  H.cookie = v.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+}
+const G = { cookie: H.cookie };
 const project = { idea: "Plateforme de commande pour restaurants à Kinshasa", country: "Democratic Republic of Congo", sector: "Food & Beverage" };
 async function run(stage, prior = {}) {
   const r = await fetch(B + "bi", { method: "POST", headers: H, body: JSON.stringify({ stage, project, prior }) });
   const j = await r.json(); if (!j.jobId) return { http: r.status, ...j };
   for (let i = 0; i < 100; i++) {
     await new Promise((r) => setTimeout(r, 300));
-    const s = await (await fetch(B + "bi-status?job=" + j.jobId)).json();
+    const s = await (await fetch(B + "bi-status?job=" + j.jobId, { headers: G })).json();
     if (s.status === "done" || s.status === "error") return { ...s, jobId: j.jobId };
   }
   return { status: "timeout" };
@@ -19,9 +28,9 @@ const ctl = (o) => writeFileSync(new URL("control.json", import.meta.url), JSON.
 ctl({});
 let a = await run("analyze"); assert.equal(a.status, "done");
 // done survives a second read, and ack deletes it
-const again = await (await fetch(B + "bi-status?job=" + a.jobId)).json(); assert.equal(again.status, "done");
-await fetch(B + "bi-status?job=" + a.jobId + "&ack=1");
-const gone = await fetch(B + "bi-status?job=" + a.jobId); assert.equal(gone.status, 404);
+const again = await (await fetch(B + "bi-status?job=" + a.jobId, { headers: G })).json(); assert.equal(again.status, "done");
+await fetch(B + "bi-status?job=" + a.jobId + "&ack=1", { headers: G });
+const gone = await fetch(B + "bi-status?job=" + a.jobId, { headers: G }); assert.equal(gone.status, 404);
 console.log("done kept until ack: ok");
 
 let p = await run("plan", { analyze: a.data }); assert.equal(p.status, "done");
