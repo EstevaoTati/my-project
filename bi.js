@@ -86,87 +86,85 @@
   // The browser drops the lock when the page is hidden; take it back on return.
   document.addEventListener('visibilitychange', () => { awake.hold(); });
   const PROJECT_API = '/.netlify/functions/project';
+  const AUTH_API = '/.netlify/functions/auth';
   const STORE = 'mwinda.bi.project';
-  const LIST = 'mwinda.bi.projects';
-  const KEYS = 'mwinda.bi.keys';   // { projectId: ownerToken }
+  const OWNER = 'mwinda.bi.owner';     // which account the browser copy belongs to
+  // Left over from the token era (before accounts): removed on sight.
+  const LEGACY = ['mwinda.bi.projects', 'mwinda.bi.keys'];
+
+  /** The signed-in account, set by start(). The app never runs without one. */
+  let me = null;
 
   /* ---------------------------------------------------------------------
-     Remote persistence (Supabase, behind our own function).
-     Entirely optional: if the server has no database configured it answers
-     501 and everything below quietly no-ops, leaving the browser copy as the
-     single source of truth exactly as before.
+     Account storage. Every project belongs to the signed-in account: the
+     server takes the owner from the session cookie, never from the request,
+     so a project id on its own opens nothing for anyone else. The browser
+     keeps a working copy of the open project, tagged with its owner, so a
+     dropped connection or a reload never loses an edit.
      --------------------------------------------------------------------- */
   const remote = {
-    available: true,        // flipped off after a 501
+    available: true,
     status: 'local',        // local | syncing | synced | error
 
-    /* Own projects keep their token in localStorage. A project opened from
-       someone else's access link keeps it in sessionStorage only: it is their
-       confidential business plan, and it must not outlive the tab on a shared
-       or public machine. */
-    keys() {
-      let own = {}, shared = {};
-      try { own = JSON.parse(localStorage.getItem(KEYS) || '{}'); } catch { /* ignore */ }
-      try { shared = JSON.parse(sessionStorage.getItem(KEYS) || '{}'); } catch { /* ignore */ }
-      return Object.assign({}, own, shared);
-    },
-    setKey(id, token, ephemeral) {
-      const store = ephemeral ? sessionStorage : localStorage;
-      let k = {};
-      try { k = JSON.parse(store.getItem(KEYS) || '{}'); } catch { /* ignore */ }
-      k[id] = token;
-      try { store.setItem(KEYS, JSON.stringify(k)); } catch { /* full */ }
-    },
-
     async call(payload) {
-      const res = await fetch(PROJECT_API, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      if (res.status === 501) { this.available = false; throw new Error('no storage'); }
+      let res;
+      try {
+        res = await fetch(PROJECT_API, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify(payload),
+        });
+      } catch { throw new Error('offline'); }
+      if (res.status === 401) { sessionLost(); throw new Error('signed out'); }
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+      if (!res.ok) throw Object.assign(new Error(data.error || ('HTTP ' + res.status)), { code: data.code, status: res.status });
       return data;
     },
 
     /** Create on first real content, then update. Never throws to callers. */
     async sync(p) {
-      if (!this.available) return;
+      if (!me || !(p.idea || '').trim()) return;
       try {
         setSync('syncing');
-        const token = this.keys()[p.remoteId];
-        if (p.remoteId && token) {
-          await this.call({ action: 'save', id: p.remoteId, token, project: p });
-        } else {
-          const out = await this.call({ action: 'create', project: p });
+        const out = await this.call({ action: 'save', id: p.remoteId || undefined, project: p });
+        if (!p.remoteId && out.id) {
           p.remoteId = out.id;
-          this.setKey(out.id, out.token);
-          try { localStorage.setItem(STORE, JSON.stringify(p)); } catch { /* full */ }
+          if (p === project) persist();
         }
         setSync('synced');
-      } catch {
-        setSync(this.available ? 'error' : 'local');
+      } catch (e) {
+        // A project that vanished server-side (deleted on another device) is
+        // saved again as a new one rather than failing for ever.
+        if (e.status === 404 && p.remoteId) { p.remoteId = null; return this.sync(p); }
+        setSync(e.code === 'project_limit' ? 'full' : 'error');
       }
     },
 
-    async load(id, token) {
-      const out = await this.call({ action: 'load', id, token });
-      return out.project;
-    },
+    async load(id) { return (await this.call({ action: 'load', id })).project; },
+    async list() { return (await this.call({ action: 'list' })).projects || []; },
 
     event(name, id) {
-      if (!this.available) return;
-      // Send the ownership token too: the server only attaches the project to
-      // the event when it can prove the caller owns it, which keeps the KPI
-      // board honest. Costs us nothing — we already hold it.
+      if (!me) return;
       fetch(PROJECT_API, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ action: 'event', event: name, id: id || null, token: id ? (this.keys()[id] || null) : null }),
+        credentials: 'same-origin',
+        body: JSON.stringify({ action: 'event', event: name, id: id || null }),
       }).catch(() => { /* analytics is best-effort */ });
     },
   };
+
+  /** The session ended mid-work: say so, keep the browser copy, offer the way back. */
+  function sessionLost() {
+    if (document.getElementById('sessionLost')) return;
+    const t = (k, fb) => (window.i18n && window.i18n.t(k)) || fb;
+    const bar = h('div', { class: 'alert err', id: 'sessionLost', role: 'alert' },
+      h('span', { text: t('big.expired', 'Your session has expired. Sign in again to continue.') + ' ' }),
+      h('a', { href: '/account/login?next=' + encodeURIComponent('/bi' + (project.remoteId ? '#p=' + project.remoteId : '')), text: t('chrome.signin', 'Sign in') }));
+    const host = document.querySelector('.bi-app .wrap');
+    if (host) host.insertBefore(bar, host.firstChild);
+  }
 
   /**
    * Whether this browser will actually keep anything.
@@ -197,10 +195,11 @@
     // "Saved in this browser" is false when the browser is refusing to store.
     if (!persistOk && (state === 'local' || state === 'error')) state = 'unsaved';
     const label = {
-      local: 'Saved in this browser',
+      local: 'Not saved to your account yet',
       syncing: 'Saving…',
       synced: 'Saved to your MWINDA account',
-      error: 'Saved locally — server unreachable',
+      error: 'Saved in this browser — the server could not be reached; it will retry',
+      full: 'Saved in this browser only — your account holds 200 projects; delete one from My projects',
       unsaved: 'NOT saved — this browser blocks storage. Download your dossier before leaving this page.',
     }[state] || '';
     el.textContent = label;
@@ -299,37 +298,27 @@
   let project = blank();
   let current = 'start';
 
-  function save() {
-    // Debounced: typing in an editable field must not produce a request per
-    // keystroke. Two seconds after the last change, push to the server.
-    if (remote.available) {
-      clearTimeout(syncTimer);
-      syncTimer = setTimeout(() => remote.sync(project), 2000);
-    }
-    project.progress = Math.round(Object.keys(project.stages).length / 6 * 100);
+  /** Write the browser copy of the open project, tagged with its owner. */
+  function persist() {
     try {
       localStorage.setItem(STORE, JSON.stringify(project));
-      // A dossier opened from someone else's link is never added to the saved
-      // list — it would sit in the panel of whoever was shown it once.
-      if (project.shared) return;
-      const list = JSON.parse(localStorage.getItem(LIST) || '[]')
-        .filter((p) => p.id !== project.id);
-      list.unshift({
-        id: project.id,
-        name: (project.idea || 'Untitled project').slice(0, 70),
-        country: project.country,
-        updatedAt: new Date().toISOString(),
-        progress: Math.round(Object.keys(project.stages).length / 6 * 100),
-        data: project,
-      });
-      localStorage.setItem(LIST, JSON.stringify(list.slice(0, 8)));
+      if (me) localStorage.setItem(OWNER, me.id);
       persistOk = true;
     } catch {
       // The session still works — everything is in memory — but a reload will
-      // take it all. Say so, rather than showing "Saved in this browser".
+      // take it all. Say so, rather than claiming a save.
       persistOk = false;
-      setSync(remote.available ? remote.status : 'local');
+      setSync(remote.status);
     }
+  }
+
+  function save() {
+    // Debounced: typing in an editable field must not produce a request per
+    // keystroke. Two seconds after the last change, push to the server.
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => remote.sync(project), 2000);
+    project.progress = Math.round(Object.keys(project.stages).length / 6 * 100);
+    persist();
   }
 
   /* A browser that refuses to store makes leaving the page destructive. Warn
@@ -343,10 +332,18 @@
     return '';
   });
 
+  /**
+   * Restore the browser copy — only if it belongs to the account now signed
+   * in. On a shared computer the next person must never inherit the last
+   * person's business plan, or poll (and acknowledge) their jobs.
+   */
   function load() {
     try {
+      LEGACY.forEach((k) => localStorage.removeItem(k));
+      const owner = localStorage.getItem(OWNER);
       const raw = localStorage.getItem(STORE);
-      if (raw) project = Object.assign(blank(), JSON.parse(raw));
+      if (raw && owner && me && owner === me.id) project = Object.assign(blank(), JSON.parse(raw));
+      else localStorage.removeItem(STORE);
     } catch { /* ignore corrupt state */ }
   }
 
@@ -450,6 +447,7 @@
           } catch { /* network: retried below */ }
           if (res && res.status < 500) {
             out = await res.json().catch(() => ({}));
+            if (res.status === 401) { sessionLost(); throw new Error('your session has expired — sign in again, then press Retry'); }
             if (!res.ok) throw new Error(out.error || ('HTTP ' + res.status));
             break;
           }
@@ -493,6 +491,8 @@
           forget();
           throw Object.assign(new Error('the result is no longer available — please retry'), { fatal: true });
         }
+        // Signed out mid-job: the job is kept, and resumes once signed back in.
+        if (r.status === 401) { sessionLost(); throw Object.assign(new Error('your session has expired — sign in again; the work is not lost'), { fatal: true }); }
         if (r.status === 404 || r.status >= 500 || r.status === 429) status = null;
         else if (!r.ok) throw Object.assign(new Error(s.error || ('HTTP ' + r.status)), { fatal: true });
         else status = s;
@@ -1202,25 +1202,52 @@
     renderSaved();
   }
 
-  function renderSaved() {
-    let list = [];
-    try { list = JSON.parse(localStorage.getItem(LIST) || '[]'); } catch { /* ignore */ }
+  /** The account's other projects, newest first. Best-effort: offline, the panel stays hidden. */
+  let savedSeq = 0;
+  async function renderSaved() {
     const panel = $('savedPanel');
     const host = $('savedList');
+    const seq = ++savedSeq;
+    let list = [];
+    try { list = await remote.list(); } catch { /* offline or signed out */ }
+    if (seq !== savedSeq) return;          // a newer render won
     clear(host);
-    const others = list.filter((p) => p.id !== project.id || Object.keys(project.stages).length);
+    const others = list.filter((p) => p.id !== project.remoteId).slice(0, 8);
     if (!others.length) { panel.hidden = true; return; }
     panel.hidden = false;
     others.forEach((p) => {
       host.appendChild(h('div', { class: 'proj' },
-        h('div', { class: 'nm', text: p.name || 'Untitled' }),
-        h('div', { class: 'bar' }, h('i', { style: 'width:' + (p.progress || 0) + '%' })),
+        h('div', { class: 'nm', text: p.name || 'Untitled project' }),
+        h('div', { class: 'bar', role: 'img', 'aria-label': (p.progress || 0) + '%' }, h('i', { style: 'width:' + (p.progress || 0) + '%' })),
         h('div', { class: 'dt', text: (p.updatedAt || '').slice(0, 10) }),
         h('button', {
           class: 'btn ghost small', type: 'button', text: 'Open',
-          onclick: () => { project = Object.assign(blank(), p.data); save(); boot(); resumePending(); go(project.stages.analyze ? 'analyze' : 'start'); },
+          onclick: () => openProject(p.id),
         })));
     });
+    if (list.length > others.length + 1) {
+      host.appendChild(h('p', { class: 'footnote' }, h('a', { href: '/account', text: 'All my projects →' })));
+    }
+  }
+
+  /** Open one of the account's projects (the server refuses anyone else's). */
+  async function openProject(id) {
+    clearTimeout(syncTimer);
+    if ((project.idea || '').trim()) await remote.sync(project);
+    try {
+      setSync('syncing');
+      const loaded = await remote.load(id);
+      project = Object.assign(blank(), loaded, { remoteId: id });
+      persist();
+      boot();
+      resumePending();
+      go(project.stages.analyze ? 'analyze' : 'start');
+      setSync('synced');
+      return true;
+    } catch {
+      setSync('error');
+      return false;
+    }
   }
 
   function boot() {
@@ -1290,8 +1317,10 @@
       btn.disabled = false;
     });
 
-    $('btnReset').addEventListener('click', () => {
-      if (!confirm('Start a new project? The current one stays in your saved list.')) return;
+    $('btnReset').addEventListener('click', async () => {
+      if (!confirm('Start a new project? The current one stays in My projects.')) return;
+      clearTimeout(syncTimer);
+      await remote.sync(project);
       project = blank();
       save();
       boot();
@@ -1410,33 +1439,21 @@
         return note;
       };
 
-      if (!remote.available) {
-        say('Server storage is not configured on this deployment, so there is no link to share. Use “Export data (JSON)” to move this project to another device.', 'warn');
-        return;
-      }
-
       if (!project.remoteId) {
         if (!(project.idea || '').trim()) {
-          say('Add your idea first — there is nothing to share yet.', 'warn');
+          say('Add your idea first — there is nothing to link to yet.', 'warn');
           return;
         }
-        say('Saving to the server…');
+        say('Saving to your account…');
+        clearTimeout(syncTimer);
         await remote.sync(project);
         if (!project.remoteId) {
-          say(remote.available
-            ? 'The server did not answer, so no link can be issued yet. Your work is safe in this browser — try again in a moment, or use “Export data (JSON)” to move it to another device.'
-            : 'Server storage is not configured on this deployment, so there is no link to share. Use “Export data (JSON)” to move this project to another device.', 'warn');
+          say('The server did not answer, so there is no link yet. Your work is safe in this browser — try again in a moment.', 'warn');
           return;
         }
       }
 
-      const token = remote.keys()[project.remoteId];
-      if (!token) {
-        say('This project was opened from someone else’s link, and that link is the only key to it — MWINDA never stored a second one. Ask whoever shared it, or use “Export data (JSON)”.', 'warn');
-        return;
-      }
-
-      const url = location.origin + '/bi#p=' + project.remoteId + '.' + token;
+      const url = location.origin + '/bi#p=' + project.remoteId;
       let copied = false;
       try {
         await navigator.clipboard.writeText(url);
@@ -1444,8 +1461,8 @@
       } catch { /* shown below instead — the clipboard is not the only route */ }
 
       const n = say(copied
-        ? 'Link copied. Anyone with it can open and edit this project — treat it like a password.'
-        : 'Your browser refused the clipboard. Here is the link — select it and copy it by hand. Anyone with it can open and edit this project, so treat it like a password.');
+        ? 'Link copied. It opens this project on any device where you are signed in to your MWINDA account. Nobody else can open it.'
+        : 'Your browser refused the clipboard. Here is the link — select it and copy it by hand. It opens this project only for you, signed in to your MWINDA account.');
       n.appendChild(h('br'));
       // Selecting the whole link on a phone is fiddly; one tap does it.
       n.appendChild(h('code', {
@@ -1467,60 +1484,77 @@
     });
   }
 
-  /** #p=<uuid>.<token> opens a project saved on the server, on any device. */
+  /**
+   * #p=<uuid> opens one of your own projects (links from My projects, and the
+   * "Copy link" button). Older links carried an access token after a dot: the
+   * token is ignored — ownership comes from the session now.
+   */
   async function openFromHash() {
-    const m = (location.hash || '').match(/^#p=([0-9a-f-]{36})\.([\w-]+)$/i);
+    const m = (location.hash || '').match(/^#p=([0-9a-f-]{36})(?:\.[\w-]+)?$/i);
     if (!m) return false;
     history.replaceState(null, '', location.pathname);
-    try {
-      setSync('syncing');
-      const loaded = await remote.load(m[1], m[2]);
-      // Their in-flight job ids are theirs: never poll (and acknowledge) them here.
-      project = Object.assign(blank(), loaded, { remoteId: m[1], shared: true, pending: {} });
-      remote.setKey(m[1], m[2], true);   // tab-scoped, not persisted
-      save();
-      boot();
-      go(project.stages.analyze ? 'analyze' : 'start');
-      setSync('synced');
-      return true;
-    } catch {
-      setSync('error');
-      return false;
+    if (m[1] === project.remoteId) return false;   // already open
+    const ok = await openProject(m[1]);
+    if (!ok) {
+      const note = $('startStatus');
+      clear(note);
+      note.appendChild(h('div', { class: 'status err', role: 'alert' },
+        h('span', { text: 'That project could not be opened. It may have been deleted, or belong to another account.' })));
+      go('start');
     }
+    return ok;
   }
 
-  /* Background video: video-bg.js, shared by both pages. */
-
-
-  /* ---------- Reading scrim ----------
-     The hero shows the video at roughly 90% strength. Every section below it is
-     transparent, so page copy scrolls directly over the moving image — the
-     scrim has to come back before the first paragraph does. Threshold is 55% of
-     the hero, which puts the change well before any body text reaches the top
-     of the viewport. */
-  (() => {
-    const hero = document.querySelector('.hero');
-    if (!hero) return;
-    let ticking = false;
-    const apply = () => {
-      ticking = false;
-      const past = window.scrollY > hero.offsetHeight * 0.55;
-      document.body.classList.toggle('past-hero', past);
+  /**
+   * Who is signed in decides what this page is. Signed out: the product page
+   * with the way in. Signed in: the app, restored from the browser copy only
+   * if that copy is this account's.
+   */
+  async function start() {
+    const gate = $('biGate');
+    const app = $('biApp');
+    const showGate = (noteKey) => {
+      gate.hidden = false;
+      app.hidden = true;
+        const note = $('gateNote');
+      if (noteKey) {
+        note.textContent = (window.i18n && window.i18n.t(noteKey)) || '';
+        note.hidden = !note.textContent;
+      }
+      // Keep the project link through sign-in.
+      const next = '/bi' + (/^#p=[0-9a-f-]{36}/i.test(location.hash) ? location.hash.slice(0, 39) : '');
+      $('gateSignup').href = '/account/signup?next=' + encodeURIComponent(next);
+      $('gateLogin').href = '/account/login?next=' + encodeURIComponent(next);
     };
-    const onScroll = () => {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(apply);
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
-    apply();
-  })();
 
+    let res = null;
+    try {
+      res = await fetch(AUTH_API + '?action=me', { credentials: 'same-origin', cache: 'no-store' });
+    } catch { /* offline */ }
+    if (!res) return showGate('big.offline');
+    if (res.status === 501) return showGate('big.unavailable');
+    if (res.status !== 200) return showGate(res.status === 401 ? null : 'big.offline');
+    const data = await res.json().catch(() => ({}));
+    if (!data.user || !data.user.id) return showGate(null);
 
-  load();
-  bind();
-  boot();
-  setSync('local');
-  openFromHash().then((opened) => { if (!opened) resumePending(); });
+    me = data.user;
+    gate.hidden = true;
+    app.hidden = false;
+    $('biUser').textContent = me.name || me.email || '';
+
+    load();
+    if (new URLSearchParams(location.search).has('new')) {
+      project = blank();
+      history.replaceState(null, '', location.pathname + location.hash);
+    }
+    bind();
+    boot();
+    setSync(project.remoteId ? 'synced' : 'local');
+    const opened = await openFromHash();
+    if (!opened) resumePending();
+    // A project link followed from this same page changes only the hash.
+    window.addEventListener('hashchange', () => { openFromHash(); });
+  }
+
+  start();
 })();

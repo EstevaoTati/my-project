@@ -74,17 +74,49 @@ idea, say so and propose the better path.
 - Keep this file current: when the founder states a durable preference or a
   standing rule, add it here in the appropriate section.
 
+## Founder's standing rules for the website (2026-12-31)
+
+- **The site is open to everyone.** Accounts exist **only** for AI Business
+  Intelligence: never add a sign-in link to the site header, menu or footer,
+  and never gate any other page behind a login.
+- **Simple and professional**, in the editorial style of the best AI-company
+  sites — ivory paper, serif headlines, generous space — with MWINDA's own
+  words and identity (never copy another company's text, logo or fonts).
+- **No icons.** Develop each part in words instead: every service is written
+  out in full on the home page and on its own page.
+- **Security to OWASP ASVS 5.0 Level 2** as the default bar; never claim
+  compliance or "unhackable" without independent validation.
+
 ## This repository
 
 Static marketing site for MWINDA DIGITAL, deployed on
-Netlify. Plain HTML/CSS/JS — **no build step, no linter**. The only test
-suite is the BI harness in `scripts/bi-harness/`. The default branch is `main`; every push to `main` auto-deploys.
+Netlify. Plain HTML/CSS/JS — **no build step for Netlify, no linter** (a
+dev-time generator writes some static pages, see below). Tests live in
+`scripts/bi-harness/`. The default branch is `main`; every push to `main` auto-deploys.
 
 ### Pages and assets
 
-- `index.html` — main site (single page, anchor navigation). Loads
-  `styles.css`, `i18n.js`, `script.js`, `video-bg.js`, plus GSAP/ScrollTrigger
-  from jsDelivr. Three.js is gone.
+- `index.html` — home page: hero, AI Business Intelligence, every service
+  written out in full (generated block), method, principles, about, MWINDA OS,
+  contact. Loads `site.css`, `i18n-site.js`, `i18n-home.js`, `i18n.js`,
+  `site.js`. **No third-party script at all** (GSAP, Three.js, the video
+  background and `script.js`/`styles.css` are gone).
+- **Generated pages** — `scripts/site/build.mjs` writes `services/<slug>.html`
+  (+ `services/i18n-<slug>.js`), `privacy.html`, `terms.html`,
+  `security.html` (+ `i18n-legal.js`), `i18n-site.js`, `i18n-home.js`,
+  `.well-known/security.txt`, `sitemap.xml`, and refreshes the
+  `<!-- chrome:header -->`, `<!-- chrome:footer -->` and
+  `<!-- chrome:services -->` blocks in hand-written pages. Content lives in
+  `scripts/site/content.mjs` (services, header/footer strings) and
+  `scripts/site/legal.mjs`. **Edit those, then run `node
+  scripts/site/build.mjs`; never edit generated files.** `--check` fails on
+  drift (CI runs it). Asset versions are `V` in `build.mjs`.
+- `site.css` / `site.js` — the design system and shared behaviour (header,
+  services menu, mobile menu, reveal-on-scroll, contact form → lead →
+  WhatsApp). `[hidden]` is forced to `display:none` site-wide.
+- `account.html` / `account.js` — `/account/{login,signup,confirm,forgot,reset}`
+  and the dashboard (projects, profile, password, sign out everywhere,
+  delete account). For AI Business Intelligence only.
 - `demo.html` — side-by-side desktop/mobile preview viewer. It iframes
   `index.html`, so it always shows the current site.
 - **`preview.html` is retired.** It was a self-contained single-file copy that
@@ -94,7 +126,8 @@ suite is the BI harness in `scripts/bi-harness/`. The default branch is `main`; 
   from the CSP: nothing else loaded three.js. Do not reintroduce a snapshot
   file; point people at `/` or `/demo`.
 - `os.html` — MWINDA OS page. Own inline CSS/JS; it does not use
-  `styles.css` or `i18n.js`, only the shared `tech.css` and `video-bg.js`. **Public part is only the hero and
+  `site.css` or `i18n.js`, only `tech.css` and `video-bg.js` (the earlier dark
+  style — not yet moved to the editorial design). **Public part is only the hero and
   Layer 05 "Talk to the OS"** (the demo chat about Mwinda Digital). The
   kernel/agents/routines/memory layers, the status board and the briefs are
   private: their markup lives in `docs/os-console.html`, is never published
@@ -113,11 +146,18 @@ suite is the BI harness in `scripts/bi-harness/`. The default branch is `main`; 
   (`docs/briefs/*.md`), both bundled via `included_files`. Requires
   `FOUNDER_KEY`; rate-limited with a lockout on failed attempts. One key
   unlocks the console, the briefs and kernel chat mode.
-- `netlify/functions/project.mjs` — AI Business Intelligence project storage
-  in Supabase (create/save/load + founder-gated `stats`). No accounts: a
-  project is owned by its uuid **plus** a 32-byte token whose SHA-256 only is
-  stored. Degrades to 501 when Supabase is unconfigured, and the browser then
-  runs on `localStorage` alone.
+- `netlify/functions/_auth.mjs` + `auth.mjs` — AI Business Intelligence
+  accounts on Supabase Auth, driven server-side: signup (verified e-mail
+  required), login, logout / logout everywhere, recovery, reset, profile,
+  password change and deletion (both re-authenticate). Sessions in
+  `__Host-mw_session` / `__Host-mw_refresh` (HttpOnly, Secure, SameSite=Lax);
+  refresh rotates, reuse revokes the family. Enumeration-safe answers,
+  per-address and per-IP lockouts. Needs `SUPABASE_URL`, `SUPABASE_ANON_KEY`
+  (server-side only), `SUPABASE_SERVICE_KEY`; answers 501 without them.
+- `netlify/functions/project.mjs` — per-account project storage
+  (list/load/save/delete/event + founder-gated `stats`). **The owner comes from
+  the session, never the request**: every query is `id=eq.X&user_id=eq.<session
+  user>`; another account's project answers 404. 200 projects per account.
 - `netlify/functions/lead.mjs` — contact-form lead capture, so a visitor who
   abandons the WhatsApp handoff is no longer lost silently. Founder-gated
   `list` action.
@@ -130,11 +170,25 @@ suite is the BI harness in `scripts/bi-harness/`. The default branch is `main`; 
   time secret compare, rate limiting, auth lockout, origin enforcement,
   bounded JSON reads, audit logging). See `docs/security.md`.
 - `_redirects` and `netlify.toml` both force **404** on `/docs/*`,
-  `/scripts/*`, `/netlify/*`, `/.claude/*`, `CLAUDE.md` and `package*.json`.
+  `/scripts/*`, `/netlify/*`, `/supabase/*`, `/data/*`, `/.claude/*`,
+  `/.github/*`, `/.env.example`, `CLAUDE.md` and `package*.json`.
+- **Security documents** — `docs/security/` (threat model, architecture,
+  OWASP ASVS checklist, incident response, backup and recovery, maintenance,
+  report); `.github/SECURITY.md` (reporting policy); `.env.example`
+  (placeholders only). CI: `.github/workflows/security.yml` (gitleaks,
+  Semgrep `.semgrep.yml`, CSP and generator drift, npm audit, every harness
+  suite); make its `gate` job a required check on `main`.
 - `bi.html` / `bi.css` / `bi.js` — MWINDA AI Business Intelligence at `/bi`:
   idea → business model → business plan → financials → regulatory checklist →
-  roadmap → downloadable dossier. Calls `netlify/functions/bi.mjs`. Projects
-  live in `localStorage` (no accounts in this version). The PDF is written in
+  roadmap → downloadable dossier. Calls `netlify/functions/bi.mjs`. **Needs a
+  signed-in account**: signed out, `/bi` shows a product page with *Create a
+  free account*. Projects are saved to the account; the browser keeps an
+  owner-tagged copy of the open one and discards it for any other account.
+  `#p=<id>` opens one of *your* projects. Same editorial design as the site
+  (`site.css` + `bi.css`); no video. Daily per-account quota
+  (`BI_DAILY_STAGES`, via `bi_take_credit()` in `0006_accounts.sql`); the
+  background worker accepts only HMAC-signed, fresh, single-use hand-offs
+  (`BI_DISPATCH_SECRET`). The PDF is written in
   the browser by `bi-pdf.js` — no server engine, and no print dialog.
 - `bi-pdf.js` — writes the dossier PDF in the browser, with **no library**.
   "Download PDF" used to call `window.print()` and hope the founder found
@@ -184,10 +238,7 @@ suite is the BI harness in `scripts/bi-harness/`. The default branch is `main`; 
   the engine consults is methodology, not something to publish with every
   analysis. Refresh runs in Postgres monthly (`refresh_reference_data()`);
   nothing breaks when the table is empty. See `docs/reference-data.md`.
-- `script.js` — all animations and interactions for `index.html` (loader/boot,
-  custom cursor, hero 3D, GSAP scroll animations). Respects
-  `prefers-reduced-motion` and disables the custom cursor on mobile.
-- `video-bg.js` — the background video, shared by `index.html`, `bi.html` and `os.html`.
+- `video-bg.js` — the background video, now used by `os.html` only.
   One implementation on purpose: `autoplay muted loop playsinline` is not
   enough on its own, and two copies of the recovery logic drift. It restarts on
   every signal that playback stopped, runs a watchdog for the stalls that emit
@@ -197,14 +248,14 @@ suite is the BI harness in `scripts/bi-harness/`. The default branch is `main`; 
   on the `playing` event, so every failure shows the artwork. See
   `docs/hero-video.md`.
 - **Brand loop** — `assets/mwinda-loop-{landscape,portrait}.{mp4,jpg}`, the
-  20 s seamless background on all three pages (landscape source first with
+  20 s seamless background, now on `os.html` only (landscape source first with
   `media="(min-aspect-ratio: 4/5)"`, portrait second). Rendered by
   `scripts/render-brand-loop.py` from the real logo and brand scenes in
   `docs/brand-source/` — never ask a video model to draw the wordmark, it
   cannot spell. Re-extract posters from frame 0 of the encoded mp4 after any
   re-render. See `docs/hero-video.md`.
-- **Tech skin** — `tech.css`, loaded last on `index.html`, `bi.html` and
-  `os.html`. Type: **Orbitron** (display, a few words only), **Exo 2** (body and
+- **Tech skin** — `tech.css`, now loaded only by `os.html` (the rest of the
+  site uses `site.css`). Type: **Orbitron** (display, a few words only), **Exo 2** (body and
   any long copy — never set a paragraph in Orbitron), **JetBrains Mono**
   (labels, eyebrows, nav). Gold = brand, electric blue (`--tech-*`) = AI/tech
   accent. HUD corners, scanlines/grid on `.site-bg::after`, chamfered buttons.
@@ -241,21 +292,22 @@ public statement first.
 
 ### Developing and verifying
 
-There is no build command. To verify, serve the folder and open the
-affected page in a browser before committing (for anything touching `/bi`,
-run `scripts/bi-harness/` instead — it exercises the real functions):
+There is no build step for Netlify. After editing `scripts/site/*.mjs`, run
+`node scripts/site/build.mjs` and commit the generated files. To verify, run
+the harness (real functions, fake model/Blobs/Supabase — see its README):
 
 ```bash
-python3 -m http.server 8000   # then open http://localhost:8000/<page>.html
+cd scripts/bi-harness && npm ci
+node --import ./register.mjs server.mjs &     # http://127.0.0.1:4700
+node --import ./register.mjs unit.mjs && node security.mjs && node api.mjs
+node e2e.mjs          # AI Business Intelligence: 18 scenarios incl. 7 devices, signs in for real
+node site-check.mjs   # every page, link, anchor, button, language, phone + desktop
 ```
 
-Check: hero 3D and animations, FR/EN language switch, mobile layout.
-**Test with GSAP actually loaded.** If jsDelivr is unreachable (sandboxes,
-headless browsers), `script.js` takes its no-GSAP fallback and the hero looks
-fine while the real GSAP path is broken — that is how a headline showing only
-"TO YOUR" shipped. Serve `gsap@3.12.5` locally (e.g. Playwright `page.route`)
-when checking the hero. Never hide an element in CSS with a percentage
-transform and then animate it with GSAP `yPercent` without also setting `y: 0`. The
+Also run `node scripts/update-csp.mjs --check` and
+`node scripts/site/build.mjs --check`. In Playwright, route-level header
+overrides must start from `request.allHeaders()` (not `headers()`), or the
+session cookie is dropped and every request looks signed out. The
 post-deploy checklist lives in `DEPLOY-NETLIFY.md`.
 
 Deploys: automatic on push to `main` (Netlify Git integration), or manually
@@ -266,6 +318,11 @@ with `netlify deploy --prod --dir=.`. Full options in `DEPLOY-NETLIFY.md`.
 Keep **all** user-facing strings translatable. French is the source language
 written in the markup; both `fr` and `en` live in the `dict` object in
 `i18n.js` — add every new string key to **both**.
+Generated pages add their strings through extra dictionaries
+(`i18n-site.js`, `i18n-home.js`, `services/i18n-<slug>.js`, `i18n-legal.js`)
+that push onto `window.MWINDA_I18N` and must load **before** `i18n.js`.
+`<html data-title-key>` translates the page title. Long legal prose is
+written once per language and switched with `data-only="fr|en"`.
 
 - `data-i18n="key"` — element text is replaced by the translation.
 - `data-i18n-html` — add when the translated string contains inline HTML

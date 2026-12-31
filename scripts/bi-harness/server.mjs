@@ -11,6 +11,18 @@ const PORT = Number(process.env.PORT || 4700);
 // The real hourly token budget (400k) is a cost guard for production; the fake
 // model costs nothing, and a full device matrix writes ~15 dossiers.
 process.env.BI_TOKEN_BUDGET_HOURLY ||= "100000000";
+// Accounts: an in-memory Supabase (Auth + PostgREST subset) on PORT+1, unless
+// the run points at a real one. Keys are dummies — nothing leaves 127.0.0.1.
+if (!process.env.SUPABASE_URL) {
+  const { startFakeSupabase } = await import("./fake-supabase.mjs");
+  process.env.SUPABASE_URL = "http://127.0.0.1:" + (PORT + 1);
+  process.env.SUPABASE_ANON_KEY = "harness-anon-key";
+  process.env.SUPABASE_SERVICE_KEY = "harness-service-key";
+  await startFakeSupabase(PORT + 1);
+}
+// A 1 s validation cache (production: 30 s) so revocation tests stay fast.
+process.env.AUTH_CACHE_MS ||= "1000";
+process.env.ALLOWED_ORIGINS ||= "http://127.0.0.1:" + PORT;
 const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript",
   ".json": "application/json", ".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".mp4": "video/mp4" };
 const stats = { requests: {} };
@@ -39,7 +51,8 @@ createServer(async (req, res) => {
     }
     try {
       const out = await mod.default(request);
-      const h = {}; out.headers.forEach((v, k) => { h[k] = v; });
+      const h = {}; out.headers.forEach((v, k) => { if (k !== "set-cookie") h[k] = v; });
+      const sc = out.headers.getSetCookie(); if (sc.length) h["set-cookie"] = sc;
       res.writeHead(out.status, h);
       res.end(Buffer.from(await out.arrayBuffer()));
     } catch (e) { console.error(name, "crashed", e); res.writeHead(500); res.end("crash: " + e.message); }
@@ -49,6 +62,8 @@ createServer(async (req, res) => {
   if (p === "/") p = "/index.html";
   if (p === "/bi") p = "/bi.html";
   if (p === "/os") p = "/os.html";
+  if (/^\/(account|login|signup)(\/|$)/.test(p)) p = "/account.html";
+  if (!extname(p)) { try { if ((await stat(join(ROOT, p + ".html"))).isFile()) p += ".html"; } catch { /* not a page */ } }
   const file = join(ROOT, normalize(p).replace(/^(\.\.[/\\])+/, ""));
   try {
     const st = await stat(file);

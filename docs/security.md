@@ -1,5 +1,9 @@
 # Security — MWINDA DIGITAL platform
 
+> **Current documents are in `docs/security/`** (threat model, architecture,
+> ASVS checklist, incident response, backup, maintenance, report). This file
+> is the history of the earlier hardening passes and the founder runbook.
+
 *Owner: the founder. Last hardening pass: 2026-08-23.*
 
 Nothing here claims the platform "cannot be hacked" — no system can. The goal
@@ -150,12 +154,9 @@ the protection doing it. The primitives were fine; nothing forced their use.
   through `project.mjs` / `lead.mjs` with the `service_role` key.
 - RLS enabled on every table with **no policies**: `anon` and `authenticated`
   read nothing even if a key leaks. `service_role` bypasses RLS by design.
-- BI projects are owned by an unguessable uuid **plus** a 32-byte capability
-  token; only the token's SHA-256 is stored, so a database dump does not grant
-  API access. Verified by test: forged token → 403, no content returned.
-- The access link (`#p=<id>.<token>`) is a credential. The fragment never
-  reaches the server, so it stays out of logs — but anyone holding the link
-  holds the project.
+- *Superseded 2026-12-31:* BI projects now belong to an account and every
+  query is filtered by the session's user id; the token-bearing access link is
+  gone (a `#p=<id>` link opens a project only for its owner).
 - Storage is optional everywhere: unconfigured or unreachable Supabase returns
   501/503 and the client falls back to local storage. A database outage cannot
   take the site down.
@@ -177,9 +178,11 @@ the protection doing it. The primitives were fine; nothing forced their use.
 
 **Verified not to be a problem** (checked, do not "fix"): the brief markdown
 renderer escapes first and emits only attribute-free tags, so it has no XSS
-path; `/brief` never takes a filename from the request; there is no CSRF
-surface (no cookies, no ambient authority); the contact form has no server
-leg, so no mail relay or injection surface exists.
+path; `/brief` never takes a filename from the request; the contact form
+sends no e-mail, so no mail relay or injection surface exists.
+*Superseded 2026-12-31:* accounts added session cookies, so CSRF **is** now a
+surface; it is answered by SameSite cookies, the origin check and JSON-only
+bodies — see `docs/security/SECURITY_ARCHITECTURE.md`.
 
 ### Database function grants — the PUBLIC trap
 
@@ -219,7 +222,7 @@ function** — this one was caught by it, not by review.
 | **Rate limits are per warm instance.** Netlify autoscales, so N containers = N × the limits. | **Accepted, mitigated** by the global bucket and the spend cap | Move counters to Netlify Blobs for a shared limit |
 | **The Anthropic spend cap is the only hard cost ceiling** and is set manually. | **Action required** | Set it in the console; treat it as the real control |
 | **Forged assistant turns.** The transcript is client-supplied; alternation + prompt hardening reduce but do not eliminate the lever. | Mitigated, not solved | Sign each assistant reply (HMAC) and require it back |
-| **No SRI on the CDN scripts** (Three.js, GSAP on `index.html`). | **Open** — hashes could not be computed offline | See runbook below; 5 minutes |
+| ~~No SRI on the CDN scripts~~ | **Closed 2026-12-31** — no page loads a third-party script any more; `script-src` lists no external origin | — |
 | **`FOUNDER_KEY` is a permanent bearer secret in `sessionStorage`**, auto-replayed to `/brief`. | Mitigated | Exchange it once for a short-lived `HttpOnly` cookie token |
 | **Deny-list instead of allow-list for published files.** `publish = "."` uploads the whole repo; safety depends on remembering to add a rule. | Mitigated today, rots over time | Move public assets to `site/`, set `publish = "site"` |
 | **Function logs have no retention or alerting.** | Open | Forward to a log drain with an alert on `auth_failed` bursts |
@@ -234,7 +237,7 @@ function** — this one was caught by it, not by review.
    `BI_ENABLED=false`. Both AI surfaces are off within a minute. Use them
    first, diagnose second. Removing `SUPABASE_URL` is the storage kill switch.
 2. console.anthropic.com → check usage, lower the monthly cap.
-3. Netlify → Functions → logs. Grep `chat.completed` and `bi.completed` for
+3. Netlify → Functions → logs. Grep `chat.completed` and `bi.dispatched` for
    token totals, and `*.auth_failed` / `*.auth_locked_out` / `lead.bot_filtered`
    for abuse (`actor` is a stable pseudonymous hash of the IP — same attacker,
    same value). A burst of `auth_failed` across several endpoints from one

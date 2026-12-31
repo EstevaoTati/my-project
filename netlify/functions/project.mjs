@@ -1,45 +1,34 @@
-// MWINDA DIGITAL — AI Business Intelligence project persistence.
+// MWINDA DIGITAL — AI Business Intelligence project storage, per account.
 //
-// Business plans are confidential, and this MVP has no user accounts. A
-// project is therefore owned by whoever holds its unguessable uuid AND a
-// 32-byte secret token issued at creation. The server stores only the token's
-// hash, and returns a project only when both match.
+// Business plans are confidential. Every action except the founder's `stats`
+// requires a signed-in, verified user, and every query carries
+// `user_id=eq.<that user>` — taken from the session the server verified, never
+// from the request body. A project id that belongs to someone else answers
+// exactly like one that does not exist (404), so ids cannot be probed.
 //
-// If Supabase is not configured, every action returns 501 and the browser
-// keeps working exactly as before, on localStorage alone.
+// Without Supabase configured the endpoint answers 501, and BI says accounts
+// are not available yet.
 import {
   json, clientIp, SlidingWindow, originRejected, readJson, audit,
   secretMatches, founderKeyUsable,
   authLockedOut, recordAuthFailure, recordAuthSuccess,
 } from "./_security.mjs";
-import {
-  configured, select, insert, update, logEvent,
-  newToken, hashToken, tokenMatches, isUuid,
-} from "./_db.mjs";
+import { configured, select, insert, update, remove, logEvent, isUuid } from "./_db.mjs";
+import { authConfigured, currentUser, withCookies } from "./_auth.mjs";
 
 const MAX_BODY_BYTES = 512 * 1024;   // a finished dossier is ~40-80 KB of JSON
-const RATE = new SlidingWindow({ windowMs: 60_000, max: 40 });
-// Events carry no ownership proof, so they get their own tighter bucket —
-// otherwise anyone could inflate the analytics table for free.
+const RATE = new SlidingWindow({ windowMs: 60_000, max: 60 });
 const EVENT_RATE = new SlidingWindow({ windowMs: 60_000, max: 12 });
-// `create` happens once per project; `save` happens every couple of seconds.
-// Sharing one bucket let a single IP mint ~20 MB/min of unauthenticated rows,
-// enough to fill the free tier in under half an hour.
 const CREATE_RATE = new SlidingWindow({ windowMs: 60_000, max: 6 });
 // Ceiling per jsonb column. A finished dossier is 40-80 KB across all of them.
 const MAX_JSON_FIELD = 96 * 1024;
+// Storage per account: generous for a founder, a wall for a script.
+const MAX_PROJECTS = 200;
 
-const COLUMNS = [
-  "intent", "country", "region", "city", "sector", "business_type", "budget",
-  "idea", "answers", "stages", "tasks_done", "checked", "progress",
-];
-
-/** Map the client's project shape onto table columns, dropping anything else. */
+/** Map the client's project shape onto table columns, dropping anything else (no mass assignment). */
 function toRow(p = {}) {
   const clamp = (v, n) => (typeof v === "string" ? v.slice(0, n) : null);
-  // jsonb columns were passed through on a bare typeof check, so a caller
-  // could store megabytes per row. Oversized fields are dropped, not
-  // truncated: half a JSON blob is worse than none.
+  // Oversized jsonb is dropped, not truncated: half a JSON blob is worse than none.
   const jsonb = (v) => {
     if (!v || typeof v !== "object") return {};
     try {
@@ -63,7 +52,7 @@ function toRow(p = {}) {
   };
 }
 
-/** Map a row back to the client's shape. */
+/** Map a row back to the client's shape. user_id and token_hash never leave. */
 function toProject(row) {
   return {
     id: row.id,
@@ -78,13 +67,7 @@ function toProject(row) {
   };
 }
 
-async function fetchOwned(id, token) {
-  if (!isUuid(id) || typeof token !== "string" || !token) return null;
-  const rows = await select("projects", `id=eq.${encodeURIComponent(id)}&limit=1`);
-  const row = Array.isArray(rows) ? rows[0] : null;
-  if (!row || !tokenMatches(token, row.token_hash)) return null;
-  return row;
-}
+const own = (userId, id) => `id=eq.${encodeURIComponent(id)}&user_id=eq.${encodeURIComponent(userId)}`;
 
 export default async (req) => {
   const ip = clientIp(req);
@@ -94,9 +77,8 @@ export default async (req) => {
     audit("project.origin_rejected", { ip });
     return json(403, { error: "forbidden" });
   }
-  if (!configured()) {
-    // Not an error: the site is designed to run without a database.
-    return json(501, { error: "storage not configured", storage: "local" });
+  if (!configured() || !authConfigured()) {
+    return json(501, { error: "accounts are not available yet", code: "unavailable" });
   }
 
   const wait = RATE.check(ip);
@@ -104,94 +86,109 @@ export default async (req) => {
 
   const parsed = await readJson(req, MAX_BODY_BYTES);
   if (parsed.tooLarge) return json(413, { error: "project too large" });
-  if (parsed.invalid) return json(400, { error: "invalid JSON body" });
-  const { action, id, token, project } = parsed.value || {};
+  if (parsed.invalid || !parsed.value || typeof parsed.value !== "object") return json(400, { error: "invalid JSON body" });
+  const { action, id, project } = parsed.value;
+
+  // Founder KPI board: key-gated, no account involved.
+  if (action === "stats") {
+    const lock = authLockedOut(ip);
+    if (lock) {
+      audit("project.auth_locked_out", { ip });
+      return json(429, { error: "too many attempts — try again later" }, { "retry-after": String(lock) });
+    }
+    if (!founderKeyUsable() || !secretMatches(parsed.value.key, process.env.FOUNDER_KEY)) {
+      recordAuthFailure(ip);
+      audit("project.stats_denied", { ip });
+      return json(403, { error: "forbidden" });
+    }
+    recordAuthSuccess(ip);
+    try {
+      const rows = await select("kpi_overview", "limit=1");
+      audit("project.stats_ok", { ip });
+      return json(200, { stats: Array.isArray(rows) ? rows[0] : rows });
+    } catch {
+      return json(503, { error: "storage temporarily unavailable" });
+    }
+  }
+
+  const { user, cookies } = await currentUser(req);
+  if (!user) return withCookies(json(401, { error: "sign in to use your projects", code: "signed_out" }), cookies);
+  const reply = (status, body) => withCookies(json(status, body), cookies);
+  const actor = { ip, user: user.id };
 
   try {
     switch (action) {
-      case "create": {
-        const createWait = CREATE_RATE.check(ip);
-        if (createWait) {
-          audit("project.create_rate_limited", { ip });
-          return json(429, { error: "too many new projects" }, { "retry-after": String(createWait) });
-        }
-        const fresh = newToken();
-        const rows = await insert("projects", { ...toRow(project), token_hash: hashToken(fresh) });
-        const row = Array.isArray(rows) ? rows[0] : rows;
-        await logEvent("project_created", row.id, { country: row.country, sector: row.sector });
-        audit("project.created", { ip });
-        // The token is returned exactly once. It is the only key to this row.
-        return json(200, { id: row.id, token: fresh, updatedAt: row.updated_at });
-      }
-
-      case "save": {
-        const row = await fetchOwned(id, token);
-        if (!row) return json(403, { error: "unknown project or token" });
-        const patch = toRow(project);
-        const saved = await update("projects", `id=eq.${encodeURIComponent(id)}`, patch);
-        const out = Array.isArray(saved) ? saved[0] : saved;
-        audit("project.saved", { ip });
-        if (patch.progress >= 100 && (row.progress || 0) < 100) {
-          await logEvent("project_completed", id, {});
-        }
-        return json(200, { id, updatedAt: out?.updated_at });
+      case "list": {
+        const rows = await select("projects",
+          `user_id=eq.${encodeURIComponent(user.id)}&select=id,idea,country,sector,progress,updated_at&order=updated_at.desc&limit=${MAX_PROJECTS}`);
+        return reply(200, {
+          projects: (Array.isArray(rows) ? rows : []).map((r) => ({
+            id: r.id, name: (r.idea || "").slice(0, 70), country: r.country || "",
+            sector: r.sector || "", progress: r.progress || 0, updatedAt: r.updated_at,
+          })),
+        });
       }
 
       case "load": {
-        const row = await fetchOwned(id, token);
-        if (!row) return json(403, { error: "unknown project or token" });
-        // A dossier read is worth a log line: without it, anyone holding a
-        // shared link reads confidential plans leaving no trace at all.
-        audit("project.loaded", { ip });
-        return json(200, { project: toProject(row) });
+        if (!isUuid(id)) return reply(404, { error: "project not found" });
+        const rows = await select("projects", own(user.id, id) + "&limit=1");
+        const row = Array.isArray(rows) ? rows[0] : null;
+        if (!row) { audit("project.load_denied", actor); return reply(404, { error: "project not found" }); }
+        audit("project.loaded", actor);
+        return reply(200, { project: toProject(row) });
+      }
+
+      case "save": {
+        const patch = toRow(project);
+        if (id) {
+          if (!isUuid(id)) return reply(404, { error: "project not found" });
+          const saved = await update("projects", own(user.id, id), patch);
+          const out = Array.isArray(saved) ? saved[0] : saved;
+          if (!out) { audit("project.save_denied", actor); return reply(404, { error: "project not found" }); }
+          if (patch.progress >= 100) await logEvent("project_completed", id, {});
+          return reply(200, { id, updatedAt: out.updated_at });
+        }
+        const createWait = CREATE_RATE.check(user.id);
+        if (createWait) return reply(429, { error: "too many new projects" });
+        const existing = await select("projects", `user_id=eq.${encodeURIComponent(user.id)}&select=id&limit=${MAX_PROJECTS}`);
+        if (Array.isArray(existing) && existing.length >= MAX_PROJECTS) {
+          return reply(409, { error: "project limit reached — delete an old project first", code: "project_limit" });
+        }
+        const rows = await insert("projects", { ...patch, user_id: user.id });
+        const row = Array.isArray(rows) ? rows[0] : rows;
+        await logEvent("project_created", row.id, { country: row.country, sector: row.sector });
+        audit("project.created", actor);
+        return reply(200, { id: row.id, updatedAt: row.updated_at });
+      }
+
+      case "delete": {
+        if (!isUuid(id)) return reply(404, { error: "project not found" });
+        const gone = await remove("projects", own(user.id, id));
+        if (!Array.isArray(gone) || !gone.length) return reply(404, { error: "project not found" });
+        audit("project.deleted", actor);
+        return reply(200, { ok: true });
       }
 
       case "event": {
-        // Product KPI signal. Accepted without ownership proof because it
-        // carries no personal data and no project content — but that also
-        // makes it the cheapest thing to flood, so it is capped separately
-        // and restricted to the event names the client actually emits.
-        if (EVENT_RATE.check(ip)) return json(429, { error: "too many events" });
+        if (EVENT_RATE.check(user.id)) return reply(429, { error: "too many events" });
         const ALLOWED = new Set(["dossier_exported", "stage_generated", "project_opened"]);
         const name = typeof parsed.value.event === "string" ? parsed.value.event : "";
-        if (!ALLOWED.has(name)) return json(400, { error: "unknown event" });
-        // Attach the project only on proof of ownership. The client already
-        // holds the token, so this costs it nothing — but it stops anyone
-        // fabricating rows against a real project and skewing the KPI board.
+        if (!ALLOWED.has(name)) return reply(400, { error: "unknown event" });
         let linked = null;
-        if (isUuid(id) && typeof token === "string" && token) {
-          linked = (await fetchOwned(id, token)) ? id : null;
+        if (isUuid(id)) {
+          const rows = await select("projects", own(user.id, id) + "&select=id&limit=1");
+          linked = Array.isArray(rows) && rows.length ? id : null;
         }
         await logEvent(name, linked, {});
-        return json(200, { ok: true });
-      }
-
-      case "stats": {
-        // Founder-only: the MVP KPI board. Throttled like every other
-        // founder-gated surface, so the key cannot be probed here.
-        const lock = authLockedOut(ip);
-        if (lock) {
-          audit("project.auth_locked_out", { ip });
-          return json(429, { error: "too many attempts — try again later" }, { "retry-after": String(lock) });
-        }
-        if (!founderKeyUsable() || !secretMatches(parsed.value.key, process.env.FOUNDER_KEY)) {
-          recordAuthFailure(ip);
-          audit("project.stats_denied", { ip });
-          return json(403, { error: "forbidden" });
-        }
-        recordAuthSuccess(ip);
-        const rows = await select("kpi_overview", "limit=1");
-        audit("project.stats_ok", { ip });
-        return json(200, { stats: Array.isArray(rows) ? rows[0] : rows });
+        return reply(200, { ok: true });
       }
 
       default:
-        return json(400, { error: "unknown action" });
+        return reply(400, { error: "unknown action" });
     }
   } catch (error) {
     console.error("project function error", error?.message);
-    audit("project.failed", { ip, action: String(action).slice(0, 20) });
-    // Degrade rather than fail: the client keeps its local copy.
-    return json(503, { error: "storage temporarily unavailable", storage: "local" });
+    audit("project.failed", { ...actor, action: String(action).slice(0, 20) });
+    return reply(503, { error: "storage temporarily unavailable", code: "unavailable" });
   }
 };
