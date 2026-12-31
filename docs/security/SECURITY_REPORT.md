@@ -109,8 +109,10 @@ Deleted: `script.js`, `styles.css`.
 | `npm audit --omit=dev` | 0 vulnerabilities |
 | CSP and generated-page drift | up to date |
 
-Not run here: gitleaks and the community Semgrep rulesets (their download
-hosts are blocked in this sandbox; they run in CI), tests against the real
+gitleaks over the history of this branch and `main`: no leaks (run locally and in CI).
+
+Not run here: the community Semgrep rulesets (their host is blocked in
+this sandbox; they run in CI, report-only), tests against the real
 Supabase Auth, and anything against production.
 
 ## G. Remaining risks
@@ -126,6 +128,7 @@ Supabase Auth, and anything against production.
 | `style-src 'unsafe-inline'` | LOW | No inline script allowed; styles only |
 | Backups depend on the Supabase plan | MEDIUM | `BACKUP_RECOVERY.md` |
 | Repository is public | INFORMATIONAL | No secrets in it; keep it that way (gitleaks in CI) |
+| Other branches of this repository (not the MWINDA site) carry three gitleaks findings: a committed `242konnect-app/.env` holding a Supabase *publishable* key (public by design, but `.env` files should not be committed), a default test secret in `scripts/security-bench.mjs` on `les-elites-security`, and a false positive (`'242k.launched'`) | LOW | Values not reproduced here. Confirm the benchmark value is not a production secret; remove the `.env` from that branch. The weekly CI run scans all branches and reports them |
 
 ## H. Recommended remediation priorities
 
