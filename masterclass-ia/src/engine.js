@@ -4,9 +4,9 @@ const $=s=>document.querySelector(s),CALM=!VIDEO&&matchMedia('(prefers-reduced-m
 let W=1920,H=1080,K=1,mob=false,idx=-1,cur=null,ctx=null,trans=null,enterTl=null;
 const MOBILE=()=>mob;
 document.body.classList.add(VIDEO?'video':'live');
-function fit(){const w=innerWidth,h=innerHeight,was=mob;mob=FORCE?FORCE==='mobile':h>w;
+function fit(){const w=innerWidth,was=mob;let h=innerHeight;mob=FORCE?FORCE==='mobile':h>w;
   if(mob){W=1080;H=Math.max(1800,Math.min(2340,Math.round(1080*h/w)))}else{W=1920;H=1080}
-  K=Math.min(w/W,h/H);stage.style.cssText=`width:${W}px;height:${H}px;transform:translate(${(w-W*K)/2}px,${(h-H*K)/2}px) scale(${K})`;stage.classList.toggle('m',mob);
+  document.body.classList.toggle('phoneui',mob);if(!VIDEO&&!mob&&w<1200&&h-w*.5625<140)h-=80;K=Math.min(w/W,h/H);stage.style.cssText=`width:${W}px;height:${H}px;transform:translate(${(w-W*K)/2}px,${(h-H*K)/2}px) scale(${K})`;stage.classList.toggle('m',mob);
   if(cur){if(was!==mob)show(idx,0);else{tighten(cur);orbTo(0)}}}
 /* garantit qu'aucun contenu ne déborde */
 function tighten(el){const i=el.querySelector(':scope>.in');if(!i)return;i.style.zoom='';const s=getComputedStyle(el),src=el.querySelector('.src');const room=H-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom)-(src&&mob?src.offsetHeight*.7:0);if(i.offsetHeight>room)i.style.zoom=Math.max(.7,room/i.offsetHeight)}
